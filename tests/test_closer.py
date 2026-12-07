@@ -425,7 +425,7 @@ class Flow(unittest.TestCase):
         uid = props["UID"]
         # a reschedule keeps the UID and bumps the sequence
         self.c("book", "--id", "maya-chen", "--start", "2026-11-06 10:00", "--link", "https://meet.google.com/abc",
-               "--stamp", "2026-11-03T15:00:00Z", today="2026-11-03")
+               "--tz", "America/New_York", "--stamp", "2026-11-03T15:00:00Z", today="2026-11-03")
         with open(os.path.join(self.d, "calls", "maya-chen.ics"), "rb") as fh:
             again = fh.read().decode("utf-8").replace("\r\n ", "")
         self.assertIn("UID:%s\r\nSEQUENCE:1\r\n" % uid, again)
@@ -440,7 +440,8 @@ class Flow(unittest.TestCase):
     def test_book_refusals(self):
         self.c("draft", today="2026-10-26")
         self.send_all("2026-10-26")
-        args = ["book", "--id", "maya-chen", "--start", "2026-11-05 10:00", "--link", "https://meet.google.com/x"]
+        args = ["book", "--id", "maya-chen", "--start", "2026-11-05 10:00", "--link", "https://meet.google.com/x",
+                "--tz", "America/New_York"]
         code, _, err = self.c(*args, today="2026-10-27")
         self.assertIn("only after they replied", err)
         self.c("log", "--id", "maya-chen", "--event", "interested", today="2026-10-27")
