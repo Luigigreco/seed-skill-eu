@@ -62,9 +62,9 @@ class K2Format(unittest.TestCase):
 
 
 class K2Market(InTmp):
-    ARGS = ["top-down", "--population", "1000000", "--population-source", "assumption: test value",
-            "--share", "10%", "--share-source", "assumption: test value", "--spend", "1200",
-            "--spend-source", "assumption: test value", "--today", "2026-12-07"]
+    ARGS = ["top-down", "--population", "1000000", "--population-source", "assumption: fixed value for this test",
+            "--share", "10%", "--share-source", "assumption: fixed value for this test", "--spend", "1200",
+            "--spend-source", "assumption: fixed value for this test", "--today", "2026-12-07"]
 
     def test_country_sets_currency(self):
         code, out, err = call(market, self.ARGS + ["--country", "uk", "--write"])
