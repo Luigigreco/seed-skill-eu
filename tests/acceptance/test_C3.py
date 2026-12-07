@@ -75,7 +75,7 @@ class C3(unittest.TestCase):
     def test_no_em_dash(self):
         path = os.path.join(REPO, "seed-eu-core", "eu_core", "rules.py")
         with open(path, encoding="utf-8") as fh:
-            self.assertNotIn("—", fh.read())
+            self.assertNotIn("\u2014", fh.read())
 
 
 if __name__ == "__main__":
