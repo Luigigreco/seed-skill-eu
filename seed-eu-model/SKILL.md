@@ -63,6 +63,7 @@ Other flags: `--dir PATH` (default `./seed`), `--assumptions PATH`, `--json`,
 | `opex`, `one_off` | monthly costs (software, insurance) and one-time costs in a given month (a city launch) |
 | `raise`, `raise_month`, `cash_at_start` | the round, the month it lands, cash before it |
 | `use_of_funds` | `{what: amount}`, adding up to the raise |
+| `country` | optional: `it`, `de`, `fr` or `uk`. The currency and the money format come from the country pack (EUR as `1.500.000 €`, GBP as `£1,500,000`). A `currency` that does not match the pack is refused. With `country`, `payroll_overhead_pct` is required: the packs give no employer rate, and the error names the official source to read it from |
 
 ## The method
 

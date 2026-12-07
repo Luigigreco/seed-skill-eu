@@ -47,6 +47,10 @@ import sys
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), "seed-eu-core"))
+from eu_core.money import format_money  # noqa: E402
+from eu_core.countries import load as load_country, available as available_countries  # noqa: E402
+
 EXAMPLE = os.path.join(HERE, "assumptions.example.json")
 MONTHS = 36
 CENT = Decimal("0.01")
@@ -85,7 +89,14 @@ def half_up(x):
     return int(D(x).quantize(ONE, rounding=ROUND_HALF_UP))
 
 
-def money(x, dp=0):
+def money(x, dp=0, cc=None):
+    if cc:
+        q = D(x).quantize(CENT if dp else ONE, rounding=ROUND_HALF_UP)
+        text = format_money(q, cc)
+        if not dp:
+            # drop the decimal separator and "00" that format_money adds
+            text = re.sub(r"[.,]00(?=\D|$)", "", text)
+        return text
     q = D(x).quantize(CENT if dp else ONE, rounding=ROUND_HALF_UP)
     sign = "-" if q < 0 else ""
     return "%s$%s" % (sign, format(abs(q), ",f"))
@@ -151,8 +162,21 @@ def validate(doc):
             errs.append("%s%s must be %s or less (got %s)" % (where, key, hi, obj[key]))
         return v
 
+    cc, pack = doc.get("country"), None
+    if cc is not None:
+        try:
+            pack = load_country(cc)
+        except ValueError:
+            errs.append("country %r is not available; available: %s" % (cc, ", ".join(available_countries())))
     a = {"company": str(doc.get("company") or "Your startup"), "currency": str(doc.get("currency") or "USD"),
-         "unit": str(doc.get("unit") or "order")}
+         "country": cc if pack else None, "unit": str(doc.get("unit") or "order")}
+    if pack:
+        if doc.get("currency") and str(doc["currency"]) != pack.currency:
+            errs.append("currency %s does not match country %s (%s)" % (doc["currency"], cc, pack.currency))
+        a["currency"] = pack.currency
+        if pack.payroll_overhead.get("value") is None and doc.get("payroll_overhead_pct") is None:
+            errs.append("payroll_overhead_pct is needed with country %s: the pack gives no rate, see %s" % (
+                cc, pack.payroll_overhead["source"]))
     a["units"] = str(doc.get("units") or a["unit"] + "s")
     sm = str(doc.get("start_month") or "")
     m = re.match(r"^(\d{4})-(\d{2})$", sm)
@@ -351,6 +375,8 @@ def run_model(doc):
                "raise": fnum(a["raise"]), "raise_month": a["raise_month"],
                "use_of_funds": {k: fnum(v) for k, v in a["funds"]}, "use_of_funds_total": fnum(funds_total),
                "funds_match": bool(a["funds"]) and funds_total == a["raise"]}
+    if a["country"]:
+        summary["country"] = a["country"]
     months = [{k: (fnum(v) if isinstance(v, Decimal) else v) for k, v in r.items()} for r in rows]
     return {"created_by": "seed-eu-model", "assumptions": clean(doc), "months": months, "summary": summary,
             "unit_economics": unit_economics(a), "note": NOTE}
@@ -359,7 +385,8 @@ def run_model(doc):
 def check_funds(doc):
     """(ok, lines). The use of funds must add up to the raise, to the cent."""
     a = validate(doc)
-    lines = ["Use of funds for the %s raise" % money(a["raise"])]
+    cc = a["country"]
+    lines = ["Use of funds for the %s raise" % money(a["raise"], cc=cc)]
     if not a["funds"]:
         return False, lines + ["  (none yet) Add use_of_funds to the assumptions: {\"what\": amount}, adding up to "
                                "the raise."]
@@ -367,19 +394,19 @@ def check_funds(doc):
     width = max(len(k) for k, _ in a["funds"] + [("Total", 0)])
     for k, v in a["funds"]:
         pct = (v / a["raise"] * 100).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP) if a["raise"] else Decimal(0)
-        lines.append("  %-*s  %12s  %5s%%" % (width, k, money(v), pct))
+        lines.append("  %-*s  %12s  %5s%%" % (width, k, money(v, cc=cc), pct))
     tpct = (total / a["raise"] * 100).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP) if a["raise"] else Decimal(0)
-    lines.append("  %-*s  %12s  %5s%%" % (width, "Total", money(total), tpct))
+    lines.append("  %-*s  %12s  %5s%%" % (width, "Total", money(total, cc=cc), tpct))
     if a["raise"] == 0:
-        return False, lines + ["The raise is $0: set raise in the assumptions."]
+        return False, lines + ["The raise is %s: set raise in the assumptions." % money(0, cc=cc)]
     if total == a["raise"]:
         return True, lines + ["Adds up to the raise."]
     gap = a["raise"] - total
     if gap > 0:
         return False, lines + ["Short by %s: the use of funds adds up to %s, the raise is %s. Every dollar of the "
-                               "raise needs a job." % (money(gap, 2 if gap % 1 else 0), money(total), money(a["raise"]))]
+                               "raise needs a job." % (money(gap, 2 if gap % 1 else 0, cc), money(total, cc=cc), money(a["raise"], cc=cc))]
     return False, lines + ["Over by %s: the use of funds adds up to %s, more than the %s raise." % (
-        money(-gap, 2 if gap % 1 else 0), money(total), money(a["raise"]))]
+        money(-gap, 2 if gap % 1 else 0, cc), money(total, cc=cc), money(a["raise"], cc=cc))]
 
 
 # ---------------------------------------------------------------- output
@@ -388,6 +415,7 @@ def describe(model, show_months=False):
     s, ue = model["summary"], model["unit_economics"]
     a = model["assumptions"]
     start = tuple(int(x) for x in s["start_month"].split("-"))
+    cc = s.get("country")
     unit, units = s["unit"], a.get("units") or s["unit"] + "s"
 
     def lab(m):
@@ -403,23 +431,23 @@ def describe(model, show_months=False):
     out.append(row(units.capitalize(), ["{:,}".format(sum(r["orders"] for r in y)) for y in yrs]))
     for key, name in (("gmv", "GMV"), ("revenue", "Revenue"), ("gross_profit", "Gross profit"),
                       ("opex", "Opex"), ("net", "Net")):
-        out.append(row(name, [money(sum(D(r[key]) for r in y)) for y in yrs]))
-    out.append(row("Cash at year end", [money(y[-1]["cash"]) for y in yrs]))
+        out.append(row(name, [money(sum(D(r[key]) for r in y), cc=cc) for y in yrs]))
+    out.append(row("Cash at year end", [money(y[-1]["cash"], cc=cc) for y in yrs]))
     out.append(row("Customers (end)", ["{:,}".format(y[-1]["customers"]) for y in yrs]))
     out.append("")
     out.append("  Per %-14s price %s, you keep %s (%s%%), costs %s, contribution %s" % (
-        unit, money(ue["price"], 2), money(ue["revenue_per_order"], 2), ue["take_rate_pct"],
-        money(ue["cost_per_order"], 2), money(ue["contribution_per_order"], 2)))
+        unit, money(ue["price"], 2, cc), money(ue["revenue_per_order"], 2, cc), ue["take_rate_pct"],
+        money(ue["cost_per_order"], 2, cc), money(ue["contribution_per_order"], 2, cc)))
     if ue["ltv_cac"] is not None:
         out.append("  %-18s LTV %s on a %s CAC: LTV:CAC %sx, CAC paid back in %s months" % (
-            "Per customer", money(ue["ltv"], 2), money(ue["cac"], 2), ue["ltv_cac"], ue["cac_payback_months"]))
+            "Per customer", money(ue["ltv"], 2, cc), money(ue["cac"], 2, cc), ue["ltv_cac"], ue["cac_payback_months"]))
     if s["breakeven_month"]:
         out.append("  %-18s month %d (%s), and every month after it" % ("Breakeven", s["breakeven_month"],
                                                                       lab(s["breakeven_month"])))
     else:
         out.append("  %-18s not within %d months" % ("Breakeven", s["months"]))
     if s["peak_burn_month"]:
-        out.append("  %-18s %s in month %d (%s)" % ("Peak burn", money(s["peak_burn"]), s["peak_burn_month"],
+        out.append("  %-18s %s in month %d (%s)" % ("Peak burn", money(s["peak_burn"], cc=cc), s["peak_burn_month"],
                                                    lab(s["peak_burn_month"])))
     else:
         out.append("  %-18s none: every month makes money" % "Peak burn")
@@ -428,12 +456,12 @@ def describe(model, show_months=False):
             "Runway", s["runway_months"], s["cash_out_month"], lab(s["cash_out_month"])))
     else:
         out.append("  %-18s the cash lasts all %d months (low point %s in month %d)" % (
-            "Runway", s["months"], money(s["cash_low"]), s["cash_low_month"]))
+            "Runway", s["months"], money(s["cash_low"], cc=cc), s["cash_low_month"]))
     if s["funds_match"]:
-        out.append("  %-18s adds up to the %s raise" % ("Use of funds", money(s["raise"])))
+        out.append("  %-18s adds up to the %s raise" % ("Use of funds", money(s["raise"], cc=cc)))
     elif s["use_of_funds"]:
         out.append("  %-18s adds up to %s, not the %s raise: run model.py funds" % (
-            "Use of funds", money(s["use_of_funds_total"]), money(s["raise"])))
+            "Use of funds", money(s["use_of_funds_total"], cc=cc), money(s["raise"], cc=cc)))
     else:
         out.append("  %-18s not set yet: add use_of_funds, then run model.py funds" % "Use of funds")
     if show_months:
@@ -442,8 +470,8 @@ def describe(model, show_months=False):
             "month", "date", "customers", units[:9], "GMV", "revenue", "gross profit", "opex", "net", "cash"))
         for r in model["months"]:
             out.append("  %5d %8s %9s %9s %12s %11s %12s %11s %11s %13s" % (
-                r["month"], r["date"], "{:,}".format(r["customers"]), "{:,}".format(r["orders"]), money(r["gmv"]),
-                money(r["revenue"]), money(r["gross_profit"]), money(r["opex"]), money(r["net"]), money(r["cash"])))
+                r["month"], r["date"], "{:,}".format(r["customers"]), "{:,}".format(r["orders"]), money(r["gmv"], cc=cc),
+                money(r["revenue"], cc=cc), money(r["gross_profit"], cc=cc), money(r["opex"], cc=cc), money(r["net"], cc=cc), money(r["cash"], cc=cc)))
     out.append(NOTE)
     return out
 
