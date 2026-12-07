@@ -35,6 +35,11 @@ import os
 import re
 import sys
 
+HERE = os.path.dirname(os.path.abspath(__file__))
+_CORE = os.path.join(os.path.dirname(HERE), "seed-eu-core")
+if _CORE not in sys.path:
+    sys.path.insert(0, _CORE)
+
 FOLDERS = ("01 Company", "02 Pitch deck", "03 Financials", "04 Market", "05 Product", "06 Team", "07 Legal",
            "08 Cap table", "09 Customers")
 # (folder, key, what it is, share stage, keywords in the file name, days before it is stale or None)
@@ -160,14 +165,69 @@ def never_reason(name):
     return None
 
 
+def acronym(name):
+    m = re.search(r"\(([A-Z][A-Z0-9]+)\)", name)
+    return [m.group(1).lower()] if m else []
+
+
+def country_checklist(pack):
+    """CHECKLIST for a country pack: [(folder, key, label, stage, words, limit, source)]. Labels, keywords and
+    sources come from the pack; the US-only items are reworded."""
+    reg = pack.registry
+    out = []
+    for folder, key, label, stage, words, limit in CHECKLIST:
+        source = None
+        if key == "ip_assignments":
+            label = "Employment and contractor agreements with IP clauses"
+            words = tuple(w for w in words if w not in ("piia", "ciiaa")) + ("ip clause",)
+        elif key == "incorporation":
+            label = "Articles of association and incorporation deed"
+        elif key == "safes":
+            key = "instruments"
+            label = "Signed investment instruments"
+            if pack.instruments:
+                label += " (" + "; ".join(x["name"] for x in pack.instruments) + ")"
+            words = ("convertible", "investment agreement") + tuple(
+                x["id"].replace("_", " ") for x in pack.instruments)
+        out.append((folder, key, label, stage, words, limit, source))
+        if key == "business_plan":
+            words = ("register extract", "registry extract", reg["name"].split("(")[0].strip().lower())
+            out.append(("01 Company", "registry_extract", "Company register extract (%s)" % reg["name"],
+                        "before", words, 90, reg["url"]))
+        if key == "contracts":
+            for t in pack.tax_incentives:
+                out.append(("07 Legal", "tax_" + t["id"], "Tax incentive evidence: " + t["name"], "after",
+                            (t["id"].replace("_", " "),) + tuple(acronym(t["name"])), None, t["source"]))
+    return out
+
+
+def get_checklist(a):
+    """The checklist for --country, else startup.country in <dir>/config.json, else the one of today."""
+    cc = getattr(a, "country", None)
+    if not cc:
+        try:
+            with open(os.path.join(a.dir, "config.json"), encoding="utf-8") as fh:
+                cc = (json.load(fh).get("startup") or {}).get("country")
+        except (OSError, ValueError, AttributeError):
+            cc = None
+    if not cc:
+        return [row + (None,) for row in CHECKLIST]
+    from eu_core import countries
+    try:
+        return country_checklist(countries.load(str(cc).strip().lower()))
+    except ValueError as e:
+        raise RoomError(str(e))
+
+
 def survey(a, today):
     root = room_dir(a)
     if not os.path.isdir(root):
         raise RoomError("no data room at %s: run dataroom.py init first" % root)
+    checklist = get_checklist(a)
     files = walk(root)
     items = []
     used = set()
-    for folder, key, label, stage, words, limit in CHECKLIST:
+    for folder, key, label, stage, words, limit, source in checklist:
         hits = []
         for top, rel, full in files:
             if top != folder or never_reason(rel):
@@ -182,7 +242,7 @@ def survey(a, today):
             newest = min(hits, key=lambda h: h["age_days"])
             state = "stale" if limit is not None and newest["age_days"] > limit else "present"
         items.append({"folder": folder, "key": key, "label": label, "stage": stage, "max_age_days": limit,
-                      "state": state, "files": hits})
+                      "source": source, "state": state, "files": hits})
     extra, loose, flagged = [], [], []
     for top, rel, full in files:
         why = never_reason(rel)
@@ -255,6 +315,8 @@ def cmd_check(a):
                     "" if newest["age_days"] == 1 else "s",
                     ", limit %d" % i["max_age_days"] if i["state"] == "stale" else "")
             print("  %s %s [%s]%s" % (mark, i["label"], i["stage"], detail))
+            if i.get("source"):
+                print("          source: %s" % i["source"])
     for o in s["other"]:
         print("  other: %s (not on the checklist; index describes it as 'other')" % o["file"])
     for f in s["loose"]:
@@ -308,6 +370,9 @@ def cmd_index(a):
             lines += ["| File | What it is | Dated | Size | Share |", "| --- | --- | --- | --- | --- |"] + rows
         else:
             lines.append("Empty.")
+        srcs = ["%s: %s" % (i["label"], i["source"]) for i in s["items"] if i["folder"] == f and i.get("source")]
+        if srcs:
+            lines += ["", "Sources: " + "; ".join(srcs) + "."]
         missing = [i["label"] for i in s["items"] if i["folder"] == f and i["state"] == "missing"]
         stale = [i["label"] for i in s["items"] if i["folder"] == f and i["state"] == "stale"]
         if missing:
@@ -369,16 +434,19 @@ def main(argv=None):
                                              "share list. It never shares anything.")
     sub = ap.add_subparsers(dest="cmd")
 
-    def base(p):
+    def base(p, with_country=True):
         p.add_argument("--dir", default="seed", help="the seed folder (default ./seed); the room is <dir>/dataroom")
         p.add_argument("--today", help="YYYY-MM-DD (default: today on this computer)")
+        if with_country:
+            p.add_argument("--country", help="country code of a pack in seed-eu-core (default: startup.country "
+                                             "in <dir>/config.json; none = the checklist of today)")
         return p
 
-    base(sub.add_parser("init", help="create the nine folders"))
+    base(sub.add_parser("init", help="create the nine folders"), with_country=False)
     p = base(sub.add_parser("check", help="present / missing / stale against the checklist"))
     p.add_argument("--stage", choices=["before", "after", "all"], default="all")
     p.add_argument("--json", action="store_true")
-    base(sub.add_parser("index", help="write seed/dataroom/INDEX.md"))
+    p = base(sub.add_parser("index", help="write seed/dataroom/INDEX.md"))
     p = base(sub.add_parser("share-list", help="what to share before and after a term sheet"))
     p.add_argument("--stage", choices=["before", "after", "all"], default="all")
     p.add_argument("--json", action="store_true")

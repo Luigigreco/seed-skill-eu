@@ -69,6 +69,16 @@ date in the name (`Cap table 2026-10-01.xlsx`, `Metrics 2026-10.pdf`) when
 there is one, else the day it was last changed, read in UTC so the
 computer's time zone never moves it.
 
+## The checklist per country
+
+`check`, `index` and `share-list` take `--country cc`. Without it the country is
+`startup.country` in `<dir>/config.json`; with neither, the checklist is the
+one above. In country mode the items come from that country's pack in
+seed-eu-core: the company register extract, one tax-incentive evidence item
+per incentive, and the signed investment instruments, each with its source
+shown. The US-only wording (PIIA, CIIAA, SAFE, certificate of incorporation)
+is replaced. An unknown country is an error. Labels come from the pack; this is not legal advice.
+
 ## Rules
 
 - Files that look like a password, a key or token, a personal ID document,
