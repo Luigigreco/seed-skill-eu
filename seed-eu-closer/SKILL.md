@@ -125,6 +125,16 @@ mail-merge tool, no SMTP, no third-party sender.
 5. Never from a scheduled or background task. A schedule may run `due`,
    `followup --due` and read replies; sending always waits for the user.
 
+## Published address, country, caps
+
+Each row of `seed/investors.json` needs `email_source`, the https URL of the
+page where the fund or the investor publishes the address; without it the row
+is refused. A row may carry `country` (two letters). The Closer reads the rule
+for that country from its pack: where the pack says prior consent is required,
+the row also needs `prior_consent` (YYYY-MM-DD) or it is refused. The optional
+`outreach.daily_cap_by_country` in `seed/config.json` (for example
+`{"de": 5}`) caps cold emails per country, on top of `daily_cap`.
+
 ## Steps
 
 1. Check `seed/config.json`: the user's real name, the address they send from,
