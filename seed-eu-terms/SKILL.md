@@ -17,7 +17,7 @@ description: >-
   after", "how much dilution", "what's the option pool shuffle", "what is a
   post-money cap", "any red flags in this", or when an investor sends terms
   after a /seed-eu-closer call.
-argument-hint: "[safe | round | scan FILE]"
+argument-hint: "[safe | round | instruments | scan FILE]"
 ---
 
 # seed-eu-terms
@@ -37,6 +37,7 @@ signs anything, and the scanner only flags clauses it knows.
 
 ```bash
 python3 "${CLAUDE_SKILL_DIR}/terms.py" safe --investment 500k --cap 10m                      # 5.00% at the cap
+python3 "${CLAUDE_SKILL_DIR}/terms.py" instruments                                          # the instruments the engine knows
 python3 "${CLAUDE_SKILL_DIR}/terms.py" safe --investment 500k --cap 10m --other 1m@10m       # the whole SAFE round
 python3 "${CLAUDE_SKILL_DIR}/terms.py" safe --investment 500k --cap 10m --discount 20 --round-pre 24m --round-raise 6m --pool 10
 python3 "${CLAUDE_SKILL_DIR}/terms.py" round --pre 6m --raise 1.5m --pool 10 --shares 7000000
@@ -60,7 +61,10 @@ Amounts: `500k`, `1.5m`, `$1,500,000`. Percentages: `20` or `20%`. A SAFE:
 
 ## The method
 
-- **Post-money SAFE** (Y Combinator's standard form). Ownership at the cap =
+- **Post-money SAFE (US form)**, instrument id `safe-post-us`: a generic instrument, owned by no
+  country (Y Combinator's standard form). The country packs add their own instruments to the
+  same engine; `instruments` lists them and `--instrument ID` on `safe` and `round` picks one.
+  Ownership at the cap =
   investment / post-money cap. It converts at the lower of the cap price
   (cap / company capitalization: every share, option, the unissued pool and
   all converting SAFEs, but not the new money or a pool top-up made for the

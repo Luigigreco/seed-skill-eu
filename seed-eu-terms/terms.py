@@ -10,10 +10,15 @@ investment advice: have a startup lawyer read anything before you sign it.
     python3 terms.py safe --investment 500k --cap 10m --discount 20 --round-pre 24m --round-raise 6m --pool 10
     python3 terms.py round --pre 6m --raise 1.5m --pool 10 --shares 7000000     # the option-pool shuffle
     python3 terms.py round --pre 24m --raise 6m --pool 10 --safe Northlight=500k@10m --safe 1m@10m:20
+    python3 terms.py instruments [--json]                                  # the instruments the engine knows
     python3 terms.py scan term-sheet.txt                                   # the traps, each with a question
     ... add --write to save seed/terms/safe.json, seed/terms/round.json or seed/terms/scan-<name>.md
 
-The SAFE math is the post-money SAFE (Y Combinator's standard form):
+Everything goes through an instrument (instruments.py; `terms.py instruments` lists them, --instrument ID picks
+one on safe and round). The SAFE is the generic "post-money SAFE (US form)", id safe-post-us, the default and
+owned by no country; the country packs add their own instruments.
+
+The math of safe-post-us (Y Combinator's standard post-money form):
   ownership at the cap = investment / post-money valuation cap. The SAFE
   converts at the lower of the cap price (cap / company capitalization, which
   counts every share, option, the unissued pool and every converting SAFE,
@@ -51,6 +56,11 @@ import re
 import sys
 from fractions import Fraction
 
+_HERE = os.path.dirname(os.path.abspath(__file__))
+if _HERE not in sys.path:
+    sys.path.insert(0, _HERE)
+from instruments import Instrument, register, get_instrument, instruments  # noqa: E402
+
 NOTE = ("Not legal advice and not investment advice: a startup lawyer should read the documents before you sign. "
         "The numbers are only as good as the inputs.")
 SEVERITY_ORDER = {"high": 0, "medium": 1, "low": 2, "standard": 3}
@@ -58,6 +68,10 @@ SEVERITY_ORDER = {"high": 0, "medium": 1, "low": 2, "standard": 3}
 
 class TermsError(Exception):
     pass
+
+
+class UsageError(Exception):
+    """A bad command-line choice (exit 2)."""
 
 
 # ------------------------------------------------------------ inputs
@@ -145,21 +159,41 @@ def floor_shares(v):
 
 # ------------------------------------------------------------ the math
 
-def safe_ownership(safes):
+class SafePostUS(Instrument):
+    """The post-money SAFE (US form): a generic convertible, no country."""
+
+    def __init__(self):
+        Instrument.__init__(self, "safe-post-us", "post-money SAFE (US form)", "convertible", None)
+
+    def ownership(self, investment, cap):
+        return investment / cap
+
+    def cap_price(self, cap, capitalization):
+        return cap / capitalization
+
+    def discount_price(self, round_price, discount):
+        return round_price * (1 - discount)
+
+
+DEFAULT_INSTRUMENT = register(SafePostUS()).id
+
+
+def safe_ownership(safes, inst=None):
     """Post-money SAFEs before a priced round: each capped SAFE owns investment / cap of the company once it
     converts. Returns (rows, total). Uncapped SAFEs need a round price."""
+    inst = inst or get_instrument(DEFAULT_INSTRUMENT)
     for s in safes:
         if s["cap"] is None:
             raise TermsError("%s has no cap, so what it owns depends on the next round's price: add --round-pre and "
                              "--round-raise" % (s["name"] or "a SAFE"))
-    rows = [(s, s["investment"] / s["cap"]) for s in safes]
+    rows = [(s, inst.ownership(s["investment"], s["cap"])) for s in safes]
     total = sum(r for _, r in rows)
     if total >= 1:
         raise TermsError("these SAFEs would own %s of the company: that leaves nothing for you" % pct(total))
     return rows, total
 
 
-def solve_round(S, U, safes, V, N, P):
+def solve_round(S, U, safes, V, N, P, inst=None):
     """Exact (Fraction) priced round with converting post-money SAFEs and the option-pool shuffle.
 
     S  fully diluted shares before the round, SAFEs not counted (common, issued options, unissued pool)
@@ -173,9 +207,10 @@ def solve_round(S, U, safes, V, N, P):
         K (1 - R) = S + D F            (the SAFEs' own shares are part of K)
         F = K + top-up,  top-up = P F (V + N) / V - U   (or 0 if the existing pool already covers P)
     """
+    inst = inst or get_instrument(DEFAULT_INSTRUMENT)
     at_cap = [s["cap"] is not None for s in safes]
     for _ in range(2 ** len(safes) + 2):
-        R = sum((s["investment"] / s["cap"] for s, c in zip(safes, at_cap) if c), Fraction(0))
+        R = sum((inst.ownership(s["investment"], s["cap"]) for s, c in zip(safes, at_cap) if c), Fraction(0))
         D = sum((s["investment"] / (V * (1 - s["discount"])) for s, c in zip(safes, at_cap) if not c), Fraction(0))
         if R >= 1:
             raise TermsError("the SAFEs' caps add up to %s of the company" % pct(R))
@@ -192,7 +227,7 @@ def solve_round(S, U, safes, V, N, P):
             F = Fraction(S) / (1 - R - D)
             K, top = F, Fraction(0)
         pps = V / F
-        new = [s["cap"] is not None and s["cap"] / K <= pps * (1 - s["discount"]) for s in safes]
+        new = [inst.converts_at_cap(s, K, pps) for s in safes]
         if new == at_cap:
             break
         at_cap = new
@@ -200,8 +235,8 @@ def solve_round(S, U, safes, V, N, P):
         raise TermsError("the SAFE conversion did not settle; check the inputs")
     conv = []
     for s, c in zip(safes, at_cap):
-        cap_price = s["cap"] / K if s["cap"] is not None else None
-        disc_price = pps * (1 - s["discount"])
+        cap_price = inst.cap_price(s["cap"], K) if s["cap"] is not None else None
+        disc_price = inst.discount_price(pps, s["discount"])
         p = cap_price if c else disc_price
         conv.append(dict(s, cap_price=cap_price, discount_price=disc_price, price=p, via="cap" if c else
                          ("discount" if s["discount"] else "round price"), shares=s["investment"] / p))
@@ -337,7 +372,27 @@ def round_json(holders, U, V, N, P, res):
 
 # ------------------------------------------------------------ commands
 
+def instrument_from(a):
+    try:
+        return get_instrument(a.instrument)
+    except KeyError:
+        raise UsageError("unknown instrument %r; known: %s" % (a.instrument, ", ".join(i.id for i in instruments())))
+
+
+def cmd_instruments(a):
+    rows = [i.as_dict() for i in instruments()]
+    if a.json:
+        print(json.dumps(rows, indent=2))
+        return 0
+    w = max(len(r["id"]) for r in rows)
+    print("%-*s  %-12s %-8s %s" % (w, "id", "kind", "country", "label"))
+    for r in rows:
+        print("%-*s  %-12s %-8s %s" % (w, r["id"], r["kind"], r["country"] or "-", r["label"]))
+    return 0
+
+
 def cmd_safe(a):
+    inst = instrument_from(a)
     mine = make_safe(a.name or "This SAFE", a.investment, a.cap, a.discount)
     others = [parse_safe(x) for x in a.other or []]
     safes = [mine] + others
@@ -346,7 +401,7 @@ def cmd_safe(a):
                                           " at a %s post-money cap" % money(mine["cap"]) if mine["cap"] else ", no cap",
                                           ", %s discount" % pct(mine["discount"]) if mine["discount"] else "")]
     if all(s["cap"] is not None for s in safes):
-        rows, total = safe_ownership(safes)
+        rows, total = safe_ownership(safes, inst)
         r = rows[0][1]
         lines.append("  At the cap: %s / %s = %s of the company when it converts, before the next round's new "
                      "money and any new option pool dilute everyone." % (money(mine["investment"]),
@@ -373,7 +428,7 @@ def cmd_safe(a):
         N = parse_money(a.round_raise, "--round-raise")
         P = parse_pct(a.pool, "--pool", Fraction(1, 2)) if a.pool else Fraction(0)
         holders, U, _ = holders_from(a)
-        res = solve_round(sum(h["shares"] for h in holders) + U, U, safes, V, N, P)
+        res = solve_round(sum(h["shares"] for h in holders) + U, U, safes, V, N, P, inst)
         lines.append("")
         lines += round_lines(holders, U, safes, V, N, P, res)
         out["round"] = round_json(holders, U, V, N, P, res)
@@ -385,12 +440,13 @@ def cmd_safe(a):
 
 
 def cmd_round(a):
+    inst = instrument_from(a)
     V = parse_money(a.pre, "--pre")
     N = parse_money(a.raise_, "--raise")
     P = parse_pct(a.pool, "--pool", Fraction(1, 2)) if a.pool is not None else Fraction(0)
     holders, U, table_safes = holders_from(a)
     safes = table_safes + [parse_safe(x) for x in a.safe or []]
-    res = solve_round(sum(h["shares"] for h in holders) + U, U, safes, V, N, P)
+    res = solve_round(sum(h["shares"] for h in holders) + U, U, safes, V, N, P, inst)
     lines = round_lines(holders, U, safes, V, N, P, res)
     lines.append(NOTE)
     print("\n".join(lines))
@@ -760,8 +816,13 @@ def main(argv=None):
         p.add_argument("--cap-table", help="JSON: {\"holders\": [{\"name\", \"shares\"}], \"pool_unissued\", "
                        "\"safes\": [{\"name\", \"investment\", \"cap\", \"discount\"}]}")
 
-    p = sub.add_parser("safe", help="post-money SAFE ownership, and its conversion at a priced round")
+    def instrument(p):
+        p.add_argument("--instrument", default=DEFAULT_INSTRUMENT, help="instrument id (default %s; see the "
+                       "instruments command)" % DEFAULT_INSTRUMENT)
+
+    p = sub.add_parser("safe", help="post-money SAFE (US form) ownership, and its conversion at a priced round")
     common(p)
+    instrument(p)
     p.add_argument("--investment", required=True)
     p.add_argument("--cap", help="post-money valuation cap")
     p.add_argument("--discount", help="e.g. 20 for 20%%")
@@ -773,11 +834,14 @@ def main(argv=None):
     shares(p)
     p = sub.add_parser("round", help="a priced round's cap table, with the option-pool shuffle")
     common(p)
+    instrument(p)
     p.add_argument("--pre", required=True, help="pre-money valuation")
     p.add_argument("--raise", dest="raise_", required=True, help="new money")
     p.add_argument("--pool", help="unissued pool target after the round, e.g. 10")
     p.add_argument("--safe", action="append", help="a converting SAFE: [name=]amount@cap[:discount]")
     shares(p)
+    p = sub.add_parser("instruments", help="list the instruments the engine knows")
+    p.add_argument("--json", action="store_true")
     p = sub.add_parser("scan", help="flag the clauses to ask a lawyer about")
     common(p)
     p.add_argument("file")
@@ -787,7 +851,11 @@ def main(argv=None):
         ap.print_help()
         return 1
     try:
-        return {"safe": cmd_safe, "round": cmd_round, "scan": cmd_scan}[a.cmd](a)
+        return {"safe": cmd_safe, "round": cmd_round, "scan": cmd_scan,
+                "instruments": cmd_instruments}[a.cmd](a)
+    except UsageError as e:
+        print("terms.py: %s" % e, file=sys.stderr)
+        return 2
     except TermsError as e:
         print("terms.py: %s" % e, file=sys.stderr)
         return 1
