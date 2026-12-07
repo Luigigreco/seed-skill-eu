@@ -500,6 +500,17 @@ def assumptions_path(a):
     return a.assumptions or os.path.join(a.dir, "assumptions.json")
 
 
+def startup_country(seed_dir):
+    """startup.country from <seed_dir>/config.json, lower case, or None when the file or key is missing."""
+    path = os.path.join(seed_dir, "config.json")
+    if not os.path.isfile(path):
+        return None
+    cfg = read_json(path, "config.json")
+    st = cfg.get("startup") if isinstance(cfg, dict) else None
+    cc = st.get("country") if isinstance(st, dict) else None
+    return str(cc).lower() if cc else None
+
+
 def cmd_init(a):
     dest = assumptions_path(a)
     if os.path.exists(dest) and not a.force:
@@ -507,8 +518,21 @@ def cmd_init(a):
               file=sys.stderr)
         return 1
     doc = read_json(EXAMPLE, "example assumptions")
+    cc = startup_country(a.dir)
+    where = ""
+    if cc:
+        if cc not in available_countries():
+            raise ModelError("config.json startup.country %r has no country pack; available: %s" % (
+                cc, ", ".join(available_countries())))
+        # the pack sets the currency (see K1): the file names the country and has no currency of its own
+        doc = {k: v for k, v in doc.items() if k != "currency"}
+        doc = dict(list(doc.items())[:2] + [("country", cc)] + list(doc.items())[2:])
+        # the example is written in dollars: outside the US the file must carry no foreign currency
+        doc = json.loads(json.dumps(doc).replace("flat $25 walks", "flat 25 walks")
+                         .replace("(2.9% + $0.30)", "(2.9% + 0.30 fixed)"))
+        where = " for %s, in %s" % (cc, load_country(cc).currency)
     write_json(dest, doc)
-    print("Wrote %s (the Leashly example: replace every number with yours)." % dest)
+    print("Wrote %s%s (the Leashly example: replace every number with yours)." % (dest, where))
     print("Next: edit it with the founder, then model.py run --write.")
     return 0
 

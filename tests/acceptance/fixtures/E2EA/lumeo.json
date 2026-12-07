@@ -1,0 +1,110 @@
+{
+ "_about": "Fictional end-to-end fixture for task E2EA. Every name, number and URL is invented; example.com only.",
+ "plan_init": [
+  "--name",
+  "Lumeo Labs",
+  "--one-liner",
+  "Lumeo Labs books dog walkers in one tap",
+  "--tagline",
+  "Dog walks that never get cancelled",
+  "--sector",
+  "pet services",
+  "--raise",
+  "1500000",
+  "--instrument",
+  "priced equity",
+  "--founder",
+  "Ada Example",
+  "--email",
+  "ada@example.com",
+  "--address",
+  "1 Example Street"
+ ],
+ "scout_apps": [
+  "1900000101",
+  "1900000202"
+ ],
+ "top_down": [
+  "--population",
+  "20000000",
+  "--population-source",
+  "https://example.com/owners",
+  "--share",
+  "25%",
+  "--share-source",
+  "https://example.com/share",
+  "--spend",
+  "1200",
+  "--spend-source",
+  "https://example.com/spend",
+  "--level",
+  "tam"
+ ],
+ "bottom_up": [
+  "--customers",
+  "1000000",
+  "--customers-source",
+  "https://example.com/customers",
+  "--frequency",
+  "52",
+  "--frequency-source",
+  "https://example.com/frequency",
+  "--price",
+  "25",
+  "--price-source",
+  "https://example.com/price",
+  "--unit",
+  "walk",
+  "--level",
+  "sam"
+ ],
+ "som": [
+  "--share",
+  "5%",
+  "--years",
+  "3",
+  "--reason",
+  "Owners who book walkers by phone switch because Lumeo confirms in one tap; we reach them through vets."
+ ],
+ "sections": {
+  "executive_summary": {
+   "text": "Lumeo Labs books vetted dog walkers in one tap, with a backup walker on every walk.",
+   "pitch": "One-tap dog walks with a backup walker."
+  },
+  "problem": {
+   "text": "Owners who book walkers by phone face last-minute cancellations and no backup.",
+   "pitch": "Walks get cancelled at the last minute."
+  },
+  "solution": {
+   "text": "The app confirms a walker in one tap and keeps a second walker on standby for every walk.",
+   "pitch": "A backup walker on every walk."
+  },
+  "market": {
+   "text": "Urban dog owners who work office hours buy several walks a week.",
+   "pitch": "Urban owners buy walks every week."
+  },
+  "competition": {
+   "text": "Rival apps are rated well but their low reviews complain about fees and cancellations.",
+   "pitch": "Rivals lose owners on fees and cancellations."
+  },
+  "business_model": {
+   "text": "Lumeo keeps a take rate on every walk and pays the walker the rest.",
+   "pitch": "A take rate on every walk."
+  },
+  "go_to_market": {
+   "text": "Lumeo reaches owners through vets and dog parks, one city at a time.",
+   "pitch": "Vets and dog parks, city by city."
+  },
+  "financial_plan": {
+   "text": "The model runs thirty-six months from the assumptions in seed/assumptions.json.",
+   "pitch": "Thirty-six months from stated assumptions."
+  },
+  "use_of_funds": {
+   "text": "The raise pays for product, city launches, marketing and operations.",
+   "pitch": "Product, cities, marketing, operations."
+  }
+ },
+ "assumptions_override": {
+  "company": "Lumeo Labs"
+ }
+}
