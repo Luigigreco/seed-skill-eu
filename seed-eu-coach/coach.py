@@ -42,6 +42,9 @@ import string
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), "seed-eu-core"))
+from eu_core.countries import load as load_country  # noqa: E402
+from eu_core.money import format_money  # noqa: E402
 BANK = os.path.join(HERE, "questions.json")
 WPM = 150
 HEDGES = ["i think", "i guess", "i believe", "we believe", "we think", "maybe", "hopefully", "kind of",
@@ -52,6 +55,8 @@ BLOCKS = [("Hello and why them", 2), ("The problem", 3), ("The product", 4), ("M
           ("Their questions", 4), ("The ask", 2), ("Next step", 1)]
 MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+# Winter offset from UTC in hours, keyed on the country pack's tz (EU summer time adds one hour).
+WINTER_OFFSET = {"Europe/London": 0, "Europe/Rome": 1, "Europe/Berlin": 1, "Europe/Paris": 1}
 
 
 class CoachError(Exception):
@@ -79,18 +84,40 @@ def load_bank(path=BANK):
     return doc
 
 
-def money(x):
-    """1500000 -> $1.5M, 17040000000 -> $17.04B, 3.75 -> $3.75, 2.225 -> $2.23 (half up), 82801 -> $82,801."""
+def money(x, cc=None):
+    """1500000 -> $1.5M, 17040000000 -> $17.04B, 3.75 -> $3.75, 2.225 -> $2.23 (half up), 82801 -> $82,801.
+    With a country: its currency and number format; uk keeps the compact form (£1.5M), it, de and fr
+    write the whole amount (1.500.000 €); whole amounts have no decimals."""
     if x is None:
         return None
     from decimal import Decimal, ROUND_HALF_UP
     v = Decimal(str(x))
+    if cc:
+        if v < 10 ** 6 or cc != "uk":
+            whole = v == v.to_integral_value()
+            text = format_money(v, cc)
+            return re.sub(r"[.,]00(?!\d)", "", text, count=1) if whole else text
+        sym = "\u00a3"
+    else:
+        sym = "$"
     for div, suf in ((10 ** 9, "B"), (10 ** 6, "M")):
         if v >= div:
-            return "$" + ("%.2f" % float(v / div)).rstrip("0").rstrip(".") + suf
+            return sym + ("%.2f" % float(v / div)).rstrip("0").rstrip(".") + suf
     if v == v.to_integral_value():
-        return "${:,}".format(int(v))
-    return "${:,}".format(v.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+        return sym + "{:,}".format(int(v))
+    return sym + "{:,}".format(v.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+
+
+def country_of(cfg):
+    """The country code in config.json startup.country, or None. A code with no pack is an error."""
+    cc = ((cfg or {}).get("startup") or {}).get("country")
+    if not cc:
+        return None
+    try:
+        load_country(cc)
+    except ValueError as e:
+        raise CoachError("config.json startup.country: %s" % e)
+    return cc
 
 
 def num(x):
@@ -110,10 +137,15 @@ def context(sd, investor=None, customers=None, provider=None):
     ctx = {}
     cfg = read_json(os.path.join(sd, "config.json")) or {}
     st = cfg.get("startup") or {}
+    cc = country_of(cfg)
+
+    def money_(v):
+        return money(v, cc)
+
     put(ctx, "startup", st.get("name"))
     if st.get("raise") not in (None, ""):
         try:
-            put(ctx, "raise", money(float(str(st["raise"]).replace("$", "").replace(",", ""))))
+            put(ctx, "raise", money_(float(str(st["raise"]).replace("$", "").replace(",", ""))))
         except ValueError:
             put(ctx, "raise", str(st["raise"]))
     put(ctx, "instrument", st.get("instrument"))
@@ -145,29 +177,29 @@ def context(sd, investor=None, customers=None, provider=None):
     if take is not None:
         ctx["take_rate"] = "%s%%" % num(take)
     put(ctx, "unit", ue.get("unit") or asm.get("unit"))
-    put(ctx, "price", money(ue.get("price", asm.get("price"))))
+    put(ctx, "price", money_(ue.get("price", asm.get("price"))))
     for k in ("revenue_per_order", "contribution_per_order", "cost_per_order", "ltv"):
-        put(ctx, k, money(ue.get(k)))
-    put(ctx, "cac", money(ue.get("cac", asm.get("cac"))))
+        put(ctx, k, money_(ue.get(k)))
+    put(ctx, "cac", money_(ue.get("cac", asm.get("cac"))))
     if ue.get("ltv_cac") is not None:
         ctx["ltv_cac"] = "%sx" % num(ue["ltv_cac"])
     put(ctx, "cac_payback", num(ue.get("cac_payback_months")))
     put(ctx, "breakeven_month", s.get("breakeven_month"))
     put(ctx, "runway", s.get("runway_months"))
     if s.get("peak_burn"):
-        put(ctx, "peak_burn", money(s["peak_burn"]))
+        put(ctx, "peak_burn", money_(s["peak_burn"]))
     for k in ("revenue_y1", "revenue_y3"):
-        put(ctx, k, money(s.get(k)))
+        put(ctx, k, money_(s.get(k)))
     if s.get("raise") and "raise" not in ctx:
-        put(ctx, "raise", money(s["raise"]))
+        put(ctx, "raise", money_(s["raise"]))
     funds = s.get("use_of_funds") or asm.get("use_of_funds") or {}
     if funds:
         top = max(funds.items(), key=lambda kv: float(kv[1]))
-        ctx["top_fund"], ctx["top_fund_amount"] = top[0], money(top[1])
+        ctx["top_fund"], ctx["top_fund_amount"] = top[0], money_(top[1])
 
     mk = read_json(os.path.join(sd, "market.json")) or {}
     for k in ("tam", "sam", "som"):
-        put(ctx, k, money(mk.get(k)))
+        put(ctx, k, money_(mk.get(k)))
     if mk.get("som_share_pct") is not None:
         ctx["som_share"] = "%s%%" % num(mk["som_share_pct"])
     put(ctx, "som_years", mk.get("som_years"))
@@ -184,7 +216,7 @@ def context(sd, investor=None, customers=None, provider=None):
         deal = inv.get("last_relevant_deal") or {}
         put(ctx, "inv_deal", deal.get("what"))
         if inv.get("check_min") is not None:
-            put(ctx, "inv_check", "%s-%s" % (money(inv["check_min"]), money(inv["check_max"])))
+            put(ctx, "inv_check", "%s-%s" % (money_(inv["check_min"]), money_(inv["check_max"])))
     if "startup" not in ctx:
         ctx["startup"] = "your company"
     return ctx
@@ -387,6 +419,22 @@ def _nth_sunday(year, month, n):
     return d + datetime.timedelta(weeks=n - 1)
 
 
+def _last_sunday(year, month):
+    d = datetime.date(year, month + 1, 1) - datetime.timedelta(days=1) if month < 12 else datetime.date(year, 12, 31)
+    return d - datetime.timedelta(days=(d.weekday() + 1) % 7)
+
+
+def utc_to_local(utc, cc):
+    """A naive UTC datetime in the country pack's time zone. EU summer time rule (legal source not yet in docs/norms.md):
+    from 01:00 UTC on the last Sunday of March to 01:00 UTC on the last Sunday of October."""
+    tz = load_country(cc).tz
+    if tz not in WINTER_OFFSET:
+        raise CoachError("no winter offset for time zone %s (country %s): add it to WINTER_OFFSET" % (tz, cc))
+    start = datetime.datetime.combine(_last_sunday(utc.year, 3), datetime.time(1, 0))
+    end = datetime.datetime.combine(_last_sunday(utc.year, 10), datetime.time(1, 0))
+    return utc + datetime.timedelta(hours=WINTER_OFFSET[tz] + (1 if start <= utc < end else 0))
+
+
 def utc_to_eastern(utc):
     """US rule since 2007: daylight time from the 2nd Sunday of March to the 1st Sunday of November."""
     start = datetime.datetime.combine(_nth_sunday(utc.year, 3, 2), datetime.time(7, 0))
@@ -399,8 +447,9 @@ def clock(dt):
                                         dt.hour % 12 or 12, dt.minute, "AM" if dt.hour < 12 else "PM")
 
 
-def read_call(path):
-    """seed/calls/<id>.ics -> {when, link} or None. A UTC time is shown in New York time."""
+def read_call(path, cc=None):
+    """seed/calls/<id>.ics -> {when, link} or None. A UTC time is shown in the country's time zone,
+    or in New York time with no country."""
     try:
         with open(path, encoding="utf-8") as fh:
             raw = fh.read()
@@ -412,7 +461,9 @@ def read_call(path):
     if m:
         dt = datetime.datetime.strptime(m.group(2)[:13], "%Y%m%dT%H%M")
         tz = re.search(r"TZID=([^;:]+)", m.group(1) or "")
-        if m.group(3) == "Z":
+        if m.group(3) == "Z" and cc:
+            out["when"] = clock(utc_to_local(dt, cc)) + " (%s)" % load_country(cc).tz
+        elif m.group(3) == "Z":
             out["when"] = clock(utc_to_eastern(dt)) + " ET"
         else:
             out["when"] = clock(dt) + (" (%s)" % tz.group(1) if tz else "")
@@ -426,7 +477,8 @@ def read_call(path):
 def build_agenda(sd, ref, minutes=20, customers=None, provider=None):
     inv = find_investor(sd, ref)
     ctx = context(sd, inv["id"], customers, provider)
-    call = read_call(os.path.join(sd, "calls", "%s.ics" % inv["id"]))
+    call = read_call(os.path.join(sd, "calls", "%s.ics" % inv["id"]),
+                     country_of(read_json(os.path.join(sd, "config.json"))))
     pipe = read_json(os.path.join(sd, "pipeline.json")) or {}
     status = None
     for r in pipe.get("investors") or []:

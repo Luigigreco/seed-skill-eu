@@ -51,6 +51,10 @@ agenda, `--seed N` to shuffle within each category the same way every time.
 | `seed/pipeline.json`, `seed/calls/<id>.ics` | `/seed-eu-closer`: whether the call is booked, and when (UTC shown in ET) |
 | `seed/coach/drill.md`, `seed/coach/agenda-<id>.md` | with `--write` |
 
+Country: `startup.country` in `seed/config.json` (`uk`, `it`, `de`, `fr`) sets the currency and the time zone. Amounts use the
+country pack: uk keeps `£1.5M`, it, de and fr write the whole amount (`1.500.000 €`). A call time in UTC is shown in the pack's
+zone (for example `Europe/Rome`) with the EU summer time rule. With no country the output is unchanged: dollars and New York time.
+
 ## How it works
 
 - **Drill.** A tailored question is asked only when the files hold every
