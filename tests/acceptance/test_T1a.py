@@ -71,8 +71,8 @@ class T1a(unittest.TestCase):
         code, out, _ = run(["instruments", "--json"])
         self.assertEqual(code, 0)
         rows = json.loads(out)
-        self.assertIn({"id": "safe-post-us", "label": "post-money SAFE (US form)", "kind": "convertible",
-                       "country": None}, rows)
+        want = {"id": "safe-post-us", "label": "post-money SAFE (US form)", "kind": "convertible", "country": None}
+        self.assertIn(want, [{k: r.get(k) for k in want} for r in rows])  # T1b adds fields to each row
         code, out, _ = run(["instruments"])
         self.assertEqual(code, 0)
         self.assertIn("post-money SAFE (US form)", out)
