@@ -28,6 +28,7 @@ Every fact keeps its source, so you can check it before you lean on it.
 
 ```bash
 python3 "${CLAUDE_SKILL_DIR}/investors.py" formd --q "pet care" --since 2025-01-01      # who raised, how much, when
+python3 "${CLAUDE_SKILL_DIR}/investors.py" leads --country it --q "pet care" --since 2025-01-01   # leads from a country's sources
 python3 "${CLAUDE_SKILL_DIR}/investors.py" import seed/research.csv                     # rows from public research
 python3 "${CLAUDE_SKILL_DIR}/investors.py" add --name "Maya Chen" --firm "Northlight Ventures" \
     --stage seed --check 250K-1M --sectors "pet care; consumer marketplaces" --geo US \
@@ -52,6 +53,20 @@ investors, all fictional, with `.example` addresses). `rank` takes `--stage
 | each Form D `primary_doc.xml` | amount offered and sold, number of investors, securities (equity, SAFE, debt), date of first sale, the names and roles of officers and directors |
 | `seed/investors.json` | `import` and `add` write it; `rank --write` adds `fit` and `reasons`. `/seed-eu-closer` drafts from it, `/seed-eu-coach` preps calls from it |
 | `seed/formd.json` | `formd --write`: the filings, the links, the summary |
+
+## Leads and source adapters
+
+`leads` asks the source adapters in `invsrc/` for the rounds in your space. Each adapter covers
+some countries and returns leads in one shape: `name`, `amount` (or none), `currency`, `date`
+(or none), `url` (https) and `source`. Without `--source`, `leads` uses every adapter for
+`--country` (default: `startup.country` in `seed/config.json`, then `us`). A country with no
+adapter exits 1 with "no source for country ... yet". `--source NAME` picks one adapter;
+an unknown name exits 2 and lists the names. `--offline DIR` reads saved files, never the
+network. `--json` prints the validated leads.
+
+SEC EDGAR is the adapter `edgar`, for `us` only. It runs only with `--source edgar` (or
+`--country us`), needs the `sec_user_agent` below when online, and is never used for a
+European country. The `formd` command is unchanged.
 
 ## How fit works
 
