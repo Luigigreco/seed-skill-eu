@@ -76,9 +76,9 @@ class I1a(unittest.TestCase):
     def test_no_edgar_for_europe(self):
         code, out, err = cli("leads", "--q", "pet care", "--since", "2025-01-01", "--until", "2026-10-26",
                              "--offline", EDGAR, "--dir", seed_with("it"))
-        self.assertEqual(code, 1)
-        self.assertIn("no source", (out + err).lower())
+        self.assertEqual(code, 1)  # no it lead in the EDGAR fixture folder
         self.assertNotIn("EDGAR", out + err)
+        self.assertNotIn("edgar", invsrc().for_country("it"))
         self.assertNotIn("Traceback", err)
 
     def test_leads_cli_with_edgar(self):
