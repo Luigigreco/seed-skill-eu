@@ -1,0 +1,26 @@
+# Registro delle norme
+
+Norme che il tool cita quando spiega strumenti e incentivi di un round seed. Per ora solo l'Italia:
+DL 18 ottobre 2012, n. 179, convertito dalla L. 17 dicembre 2012, n. 221 (codice redazionale
+012G0201, presente nelle pagine scaricate). Testo vigente scaricato da Normattiva con curl il
+2026-12-07, user agent generico. La pagina riporta «aggiornamento all'atto: 27/06/2026»; art. 26 in
+vigore dal 27-3-2024, art. 29 dal 18-12-2024. curl ha chiuso con exit 18 (trasferimento parziale), ma
+il testo di entrambi gli articoli è completo fino al link «articolo successivo».
+
+`verificata` vuol dire comma trovato nel testo scaricato, con il contenuto della voce. `esclusa` vuol
+dire comma assente o con un contenuto diverso dalla voce; il motivo è in `note`. Le citazioni fra «»
+sono verbatim dal testo scaricato. I riferimenti di comma sono stati corretti il 2026-12-07 sul testo
+vigente: il divieto sulle proprie partecipazioni è nel comma 6 dell'art. 26, il 25% nel comma 7-bis
+dell'art. 29.
+
+| cc | voce | stato | fonte https | note |
+|---|---|---|---|---|
+| it | DL 179/2012 art. 26 comma 2 - categorie di quote con diritti diversi nelle srl startup innovative | verificata | https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legge:2012-10-18;179~art26 | «può creare categorie di quote fornite di diritti diversi e, nei limiti imposti dalla legge»; deroga all'art. 2468, commi secondo e terzo, c.c.; il testo vigente riguarda la «PMI costituita in forma di società a responsabilità limitata», ambito che include la srl startup innovativa |
+| it | DL 179/2012 art. 26 comma 3 - quote prive di diritto di voto o con voto non proporzionale | verificata | https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legge:2012-10-18;179~art26 | «può creare categorie di quote che non attribuiscono diritti di voto»; anche voto «in misura non proporzionale alla partecipazione»; deroga all'art. 2479, quinto comma, c.c. |
+| it | DL 179/2012 art. 26 comma 5 - quote di PMI srl offribili al pubblico, anche tramite portali di crowdfunding | verificata | https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legge:2012-10-18;179~art26 | «oggetto di offerta al pubblico di prodotti finanziari, anche attraverso i portali per la raccolta di capitali»; portali «di cui all'articolo 30» del DL 179/2012; in deroga all'art. 2468, comma primo, c.c., «nei limiti previsti dalle leggi speciali» |
+| it | DL 179/2012 art. 26 comma 6 - deroga al divieto di operazioni sulle proprie partecipazioni (art. 2474 c.c.) per piani di incentivazione | verificata | https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legge:2012-10-18;179~art26 | il divieto dell'art. 2474 c.c. «non trova applicazione qualora l'operazione sia compiuta in attuazione di piani di incentivazione»; piani con assegnazione di quote a dipendenti, collaboratori, amministratori, prestatori di opera e servizi |
+| it | DL 179/2012 art. 26 comma 7 - strumenti finanziari partecipativi (SFP) | verificata | https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legge:2012-10-18;179~art26 | «l'emissione di strumenti finanziari forniti di diritti patrimoniali o anche di diritti amministrativi», a seguito di apporto anche di opera o servizi; escluso il voto nelle decisioni dei soci (artt. 2479 e 2479-bis c.c.) |
+| it | DL 179/2012 art. 29 comma 3 - detrazione IRPEF per investimenti in startup innovative | verificata | https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legge:2012-10-18;179~art29 | la detrazione IRPEF è istituita dal comma 1; il comma 3 fissa il tetto originario di 500.000 € per periodo d'imposta e il mantenimento di almeno tre anni: «L'investimento massimo detraibile ai sensi del comma 1, non può eccedere» euro 500.000 e «deve essere mantenuto per almeno tre anni» |
+| it | DL 179/2012 art. 29 comma 3-bis - limite di investimento (1 milione di euro) | verificata | https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legge:2012-10-18;179~art29 | «A decorrere dall'anno 2017, l'investimento massimo detraibile di cui al comma 3 è aumentato a euro 1.000.000»; valore 1.000.000 euro |
+| it | DL 179/2012 art. 29 comma 7-bis - aliquota della detrazione (30%) | verificata | https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legge:2012-10-18;179~art29 | «A decorrere dall'anno 2017, le aliquote di cui ai commi 1, 4 e 7 sono aumentate al 30 per cento»; valore 30%; nota (39) in pagina: L. 145/2018, art. 1 c. 218, porta le aliquote al 40% per il solo 2019, previa autorizzazione UE |
+| it | DL 179/2012 art. 29 comma 7-bis, secondo paragrafo (introdotto fra doppie parentesi) - durata massima 5 anni dall'iscrizione nella sezione speciale; esclusione se l'investimento genera una partecipazione qualificata oltre il 25% | verificata | https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legge:2012-10-18;179~art29 | «Le agevolazioni sono concesse per la durata massima di cinque anni dalla data di iscrizione nella sezione speciale»; «non si applicano se l'investimento genera una partecipazione qualificata superiore al 25 per cento del capitale sociale»; esclusione anche per il fornitore di servizi alla start-up oltre il 25% dell'investimento agevolabile |
