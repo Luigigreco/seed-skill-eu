@@ -108,15 +108,38 @@ is replaced. An unknown country is an error. Labels come from the pack; this is 
 
 ## Example: the reel
 
-Leashly (fictional) after the Northlight call on Thursday, Nov 5. The room
-has the one-pager, the business plan, the 10-slide deck, the model, the use
-of funds for the $1.5M seed, the market sizing (APPA's $158B and 71M dog
-homes) and the Rover / Wag! competitor analysis. `check --stage before`
-shows 9 of 12 items present, the traction metrics from June stale (147 days,
-limit 45), and the roadmap and testimonials missing. A stray `customer list
-export.csv` is flagged DO NOT SHARE. Fix those three, run `index`, and the
-deck-to-demo half of the room is ready to send to Maya the same day; the cap
-table (86 days old, limit 30) gets refreshed before any term sheet.
+Lumeo Labs (fictional, Italy) right after `init`, with nothing filed yet.
+`dataroom.py check --stage before` prints:
+
+```
+Lumeo Labs data room, 2026-12-07: 0 of 13 items present (before a term sheet).
+01 Company
+  MISSING One-pager / executive summary [before]
+  MISSING Business plan [before]
+  MISSING Company register extract (Registro Imprese (InfoCamere)) [before]
+          source: https://www.registroimprese.it/
+02 Pitch deck
+  MISSING Pitch deck (PDF) [before]
+03 Financials
+  MISSING Financial model (36 months) [before]
+  MISSING Use of funds [before]
+04 Market
+  MISSING Market sizing (TAM / SAM / SOM) [before]
+  MISSING Competitor analysis [before]
+05 Product
+  MISSING Product demo (video, link or screenshots) [before]
+  MISSING Traction and KPIs [before]
+  MISSING Product roadmap [before]
+06 Team
+  MISSING Founder and team bios [before]
+09 Customers
+  MISSING Testimonials and reviews [before]
+13 to fix: One-pager / executive summary missing; Business plan missing; Company register extract (Registro Imprese (InfoCamere)) missing; Pitch deck (PDF) missing; Financial model (36 months) missing; Use of funds missing; Market sizing (TAM / SAM / SOM) missing; Competitor analysis missing; Product demo (video, link or screenshots) missing; Traction and KPIs missing; Product roadmap missing; Founder and team bios missing; Testimonials and reviews missing.
+```
+
+The company register line comes from the Italy pack. File each item, remove
+anything flagged DO NOT SHARE, run `index`, then `check` again. A stale item
+is listed with its age and the limit in days.
 
 ## What it never does
 

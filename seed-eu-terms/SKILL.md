@@ -45,7 +45,7 @@ python3 "${CLAUDE_SKILL_DIR}/terms.py" round --pre 24m --raise 6m --pool 10 --ca
 python3 "${CLAUDE_SKILL_DIR}/terms.py" scan term-sheet.txt                                  # exit 3 = a high flag
 ```
 
-Amounts: `500k`, `1.5m`, `$1,500,000`. Percentages: `20` or `20%`. A SAFE:
+Amounts: `500k`, `1.5m`, `1,500,000`. Percentages: `20` or `20%`. A SAFE:
 `[name=]investment[@cap][:discount]`, like `Northlight=500k@10m` or
 `250k@8m:20`. Add `--write` to save `seed/terms/safe.json`,
 `seed/terms/round.json` or `seed/terms/scan-<name>.md`; `--json` on scan.
@@ -115,16 +115,41 @@ Amounts: `500k`, `1.5m`, `$1,500,000`. Percentages: `20` or `20%`. A SAFE:
 
 ## Example: the reel
 
-Leashly (fictional) raises its $1.5M seed. As post-money SAFEs at an
-illustrative $10M cap, `safe --investment 500k --cap 10m --name Northlight
---other 1m@10m` shows Northlight's $500,000 owning 5.00% at the cap, the whole
-$1.5M owning 15.00%, and the founders keeping 85.00% before the next round.
+Lumeo Labs (fictional, Italy) raises its 1,500,000 seed. As post-money SAFEs
+at an illustrative 10,000,000 cap, `safe --investment 500k --cap 10m --name
+Northlight --other 1m@10m` prints:
 
-Priced instead, at $6M pre-money with a 10% pool: `round --pre 6m --raise 1.5m
---pool 10 --shares 7000000` gives $0.7500 a share, 2,000,000 new shares for the
-investors (20.00%), a 1,000,000-share pool (10.00%), and the founders at
-70.00%. The pool's $750,000 comes out of the founders' side: the effective
-pre-money is $6,000,000 - $750,000 = $5,250,000.
+```
+Post-money SAFE: 500.000 € at a 10.000.000 € post-money cap
+  At the cap: 500.000 € / 10.000.000 € = 5.00% of the company when it converts, before the next round's new money and any new option pool dilute everyone.
+All SAFEs together: 1.500.000 € for 15.00%:
+  Northlight     500.000 € at 10.000.000 € = 5.00%
+  SAFE           1.000.000 € at 10.000.000 € = 10.00%
+Existing holders keep 85.00% of the company (from 100.00%) once they convert.
+With post-money caps each SAFE's percentage is fixed, so every SAFE you add dilutes you, not the other SAFE holders.
+Not legal advice and not investment advice: a startup lawyer should read the documents before you sign. The numbers are only as good as the inputs.
+```
+
+Priced instead, at 6,000,000 pre-money with a 10% pool: `round --pre 6m
+--raise 1.5m --pool 10 --shares 7000000` prints:
+
+```
+Priced round: 1.500.000 € of new money at 6.000.000 € pre-money (7.500.000 € post-money)
+  Price per share  0,7500 €  (6.000.000 € / 8,000,000 fully diluted pre-money shares)
+  New shares       2,000,000 for the new investors (20.00% of the company after)
+  Option pool      1,000,000 new shares, so the unissued pool is 10.00% after the round
+
+                                         before                    after         
+  Founders and existing holders       7,000,000  100.00%       7,000,000   70.00%
+  Option pool (unissued)                      0    0.00%       1,000,000   10.00%
+  New investors                               -        -       2,000,000   20.00%
+  Total                               7,000,000  100.00%      10,000,000  100.00%
+
+The option-pool shuffle: the new pool is counted in the pre-money, so its 1,000,000 shares (750.000 € at the round price) come out of the existing holders' side, not the new investors'. Effective pre-money: 6.000.000 € - 750.000 € = 5.250.000 €.
+Ask for the pool to be sized to a real 18-month hiring plan, not a round number.
+Existing holders go from 100.00% to 70.00% (diluted by 30.00% of what they had).
+Not legal advice and not investment advice: a startup lawyer should read the documents before you sign. The numbers are only as good as the inputs.
+```
 
 A tough (synthetic) term sheet with a 2x participating preference, a full
 ratchet, investor board control, a 60-day no-shop and a 48-hour deadline comes

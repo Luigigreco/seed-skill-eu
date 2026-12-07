@@ -56,7 +56,7 @@ writes `£`, it, de and fr write the amount in full (`1.500.000 €`). With no c
 ## The method
 
 - **Growth**: (this month minus last month) / last month, one decimal, for
-  money and counts ("up 23.9% from $5,325"). Percent metrics change in
+  money and counts ("up 23.9% from 5,325"). Percent metrics change in
   points ("down 0.4 pts from 2.8%"). A metric with no last month says "new
   this month".
 - **Net burn**: last month's cash + money that came in this month minus this
@@ -99,29 +99,59 @@ writes `£`, it, de and fr write the amount in full (`1.500.000 €`). With no c
 
 ## Example: the reel
 
-Leashly (fictional) runs a one-city pilot before the seed. November 2026 in
-seed/metrics.json: revenue $6,600, 1,760 walks, 210 active owners, $44,000
-GMV, 31 walks saved by a backup walker, 2.4% walker cancellations, $177,800
-cash at month end (October: $196,500; September: $214,000). `update.py write
---month 2026-11`:
+Lumeo Labs (fictional, Italy) runs a one-city pilot before the seed. November
+2026 in seed/metrics.json, from `update.py init`: revenue 6.600 €, 1,760
+walks, 210 active owners, 44.000 € GMV, 31 walks saved by a backup walker,
+2.4% walker cancellations, 177.800 € cash at month end (October: 196.500 €;
+September: 214.000 €). `update.py write --stdout` prints:
 
 ```
-Subject: Leashly investor update: November 2026
+Subject: Lumeo Labs investor update: November 2026
 
-**TL;DR:** Revenue $6,600 (+23.9% MoM), walks completed 1,760 (+23.9%), active owners 210 (+22.8%). Runway 9.8 months.
+Hi everyone,
 
-- Revenue: $6,600, up 23.9% from $5,325
+**TL;DR:** Revenue 6.600 € (+23.9% MoM), walks completed 1,760 (+23.9%), active owners 210 (+22.8%). Runway 9.8 months.
+
+**The numbers (November 2026)**
+
+- Revenue: 6.600 €, up 23.9% from 5.325 €
+- Walks completed: 1,760, up 23.9% from 1,420
+- Active owners: 210, up 22.8% from 171
+- GMV (what owners paid): 44.000 €, up 23.9% from 35.500 €
+- Walks saved by a backup walker: 31, up 19.2% from 26
 - Walker cancellations: 2.4%, down 0.4 pts from 2.8%
-...
-Cash at the end of November: $177,800. Net burn this month: $18,700. Average net burn over
-the last 2 months: $18,100 a month, so the cash lasts about 9.8 months, to around Sep 2027.
+
+**Highlights**
+
+- Backup walkers saved 31 walks that would have been cancelled, and no owner was left waiting.
+- Two weekends of dog-park pop-ups brought in 38 new owners at no paid cost.
+- Finished the seed deck and the 36-month model, and booked the first investor calls.
+
+**Lowlights**
+
+- Walker cancellations are down to 2.4%, still above our 2% goal.
+- Card fees on small tips cost more than we planned. We now round tips into one weekly payout.
+
+**Asks**
+
+1. Intros to property managers of dog-friendly apartment buildings in Austin.
+2. A senior engineer who has built a two-sided marketplace.
+3. Seed investors who back consumer marketplaces: we are raising 1.500.000 €.
+
+**Runway**
+
+Cash at the end of November: 177.800 €. Net burn this month: 18.700 €. Average net burn over the last 2 months: 18.100 € a month, so the cash lasts about 9.8 months, to around Sep 2027.
+
+Thank you for the help,
+Ada Example
+Founder, Lumeo Labs
 ```
 
-The net burn is $196,500 - $177,800 = $18,700 in November and $214,000 -
-$196,500 = $17,500 in October; the average is $18,100, and $177,800 /
-$18,100 = 9.8 months. The prospects version opens "Hi {first_name}," and
-ends: "We are raising a $1.5M seed (post-money SAFE). If the timing is
-better now, would a 20-minute call be useful?"
+The net burn is 196.500 - 177.800 = 18.700 in November and 214.000 -
+196.500 = 17.500 in October; the average is 18.100, and 177.800 /
+18.100 = 9.8 months. The prospects version (`write --to prospects --stdout`)
+opens "Hi {first_name}," and ends: "We are raising a 1.500.000 € seed (priced
+equity). If the timing is better now, would a 20-minute call be useful?"
 
 ## Rules
 

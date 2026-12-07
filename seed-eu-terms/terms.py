@@ -54,6 +54,7 @@ import json
 import os
 import re
 import sys
+from decimal import Decimal, ROUND_HALF_UP
 from fractions import Fraction
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
@@ -64,6 +65,7 @@ from instruments import Instrument, CountryInstrument, register, get_instrument,
 _CORE = os.path.join(os.path.dirname(_HERE), "seed-eu-core")
 if _CORE not in sys.path:
     sys.path.insert(0, _CORE)
+from eu_core.money import format_money, MONEY_FORMATS  # noqa: E402
 
 NOTE = ("Not legal advice and not investment advice: a startup lawyer should read the documents before you sign. "
         "The numbers are only as good as the inputs.")
@@ -133,15 +135,25 @@ def make_safe(name, inv, cap=None, disc=None):
 
 # ------------------------------------------------------------ formatting
 
+CC = None   # the country of the seed folder (startup.country); None keeps the dollar forms
+
+
 def money(v):
+    if CC:
+        d = Decimal(v.numerator) / Decimal(v.denominator) if isinstance(v, Fraction) else Decimal(str(v))
+        text = format_money(d, CC)
+        return re.sub(r"[.,]00(?!\d)", "", text, count=1) if v == int(v) else text
     return "$" + "{:,.0f}".format(float(v)) if v == int(v) else "$" + "{:,.2f}".format(float(v))
 
 
 def short(v):
     x = float(v)
+    if CC and CC != "uk":
+        return money(v)
+    sym = "\u00a3" if CC else "$"
     for unit, div in (("B", 1e9), ("M", 1e6), ("K", 1e3)):
         if x >= div:
-            return "$%s%s" % (("%.2f" % (x / div)).rstrip("0").rstrip("."), unit)
+            return "%s%s%s" % (sym, ("%.2f" % (x / div)).rstrip("0").rstrip("."), unit)
     return money(v)
 
 
@@ -150,7 +162,14 @@ def pct(v):
 
 
 def price(v):
-    return "$%.4f" % float(v)
+    """Price per share with 4 decimals, in the pack's number format when a country is set."""
+    if not CC:
+        return "$%.4f" % float(v)
+    q = Decimal(str(float(v))).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
+    text = format_money(int(q), CC)
+    dec = MONEY_FORMATS[CC]["decimal"]
+    i = text.rindex(dec + "00")
+    return text[:i] + dec + ("%.4f" % q).split(".")[1] + text[i + 3:]
 
 
 def whole(v):
@@ -443,7 +462,16 @@ def cmd_instruments(a):
     return 0
 
 
+def set_country(a):
+    """Show amounts in the currency of startup.country (config.json in --dir), if there is one."""
+    global CC
+    cc = config_country(a.dir)
+    cc = cc.lower() if cc else None
+    CC = cc if cc in MONEY_FORMATS else None
+
+
 def cmd_safe(a):
+    set_country(a)
     inst = instrument_from(a)
     mine = make_safe(a.name or "This SAFE", a.investment, a.cap, a.discount)
     others = [parse_safe(x) for x in a.other or []]
@@ -492,6 +520,7 @@ def cmd_safe(a):
 
 
 def cmd_round(a):
+    set_country(a)
     inst = instrument_from(a)
     V = parse_money(a.pre, "--pre")
     N = parse_money(a.raise_, "--raise")

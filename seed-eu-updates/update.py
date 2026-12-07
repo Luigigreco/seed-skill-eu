@@ -444,7 +444,13 @@ def cmd_init(a):
         print("update.py: %s already exists. Add months with update.py add, or --force to start again from the "
               "example." % dest, file=sys.stderr)
         return 1
-    write_json(dest, read_json(EXAMPLE, "example metrics"))
+    doc = read_json(EXAMPLE, "example metrics")
+    cc = country_of(read_json(os.path.join(a.dir, "config.json"), "config", required=False))
+    if cc:
+        # the example is written in dollars: with a country the file carries no foreign currency
+        doc = {k: v for k, v in doc.items() if k != "currency"}
+        doc = json.loads(json.dumps(doc, ensure_ascii=False).replace("$1.5M", short_money(1500000, cc)))
+    write_json(dest, doc)
     print("Wrote %s (the Leashly example: replace the metrics and months with yours)." % dest)
     print("Next: each month, update.py add --month YYYY-MM --set key=value --cash N, then update.py write.")
     return 0

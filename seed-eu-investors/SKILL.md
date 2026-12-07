@@ -3,7 +3,8 @@ name: seed-eu-investors
 description: >-
   Investor Finder. Researches the best investors for your idea from public
   sources only (the firm's own site, public profiles found through web
-  search, SEC EDGAR Form D filings, the press) and ranks them by fit, 0 to
+  search, the European sources, the press, and for the US only the US SEC Form D
+  search) and ranks them by fit, 0 to
   100, with the reasons and a source link on every row: stage, sectors,
   check size against your ask, geography, how recent their last relevant
   deal is, and a warm intro. Reads SEC Form D filings to see who in your
@@ -49,7 +50,7 @@ investors, all fictional, with `.example` addresses). `rank` takes `--stage
 | --- | --- |
 | your research, as CSV or JSON | name, firm, role, email, stage, check, sectors, geo, last_deal, last_deal_date, sources, warm_intro, personal_line, notes |
 | `seed/config.json` | your stage, sectors, geography and raise; `sec_user_agent` for SEC |
-| SEC EDGAR full-text search | `efts.sec.gov/LATEST/search-index?q=...&forms=D`: Form D filings in your words and dates |
+| US SEC Form D search (adapter `edgar`, us only) | `efts.sec.gov/LATEST/search-index?q=...&forms=D`: Form D filings in your words and dates |
 | each Form D `primary_doc.xml` | amount offered and sold, number of investors, securities (equity, SAFE, debt), date of first sale, the names and roles of officers and directors |
 | `seed/investors.json` | `import` and `add` write it; `rank --write` adds `fit` and `reasons`. `/seed-eu-closer` drafts from it, `/seed-eu-coach` preps calls from it |
 | `seed/formd.json` | `formd --write`: the filings, the links, the summary |
@@ -64,8 +65,8 @@ adapter exits 1 with "no source for country ... yet". `--source NAME` picks one 
 an unknown name exits 2 and lists the names. `--offline DIR` reads saved files, never the
 network. `--json` prints the validated leads.
 
-SEC EDGAR is the adapter `edgar`, for `us` only. It runs only with `--source edgar` (or
-`--country us`), needs the `sec_user_agent` below when online, and is never used for a
+The US SEC Form D search (adapter `edgar`, `--source edgar`, us only) runs only with
+`--source edgar` (or `--country us`), needs the `sec_user_agent` below when online, and is never used for a
 European country. The `formd` command is unchanged.
 
 The adapters `it-news` (EconomyUp) and `de-htgf` (High-Tech Gruenderfonds) read the RSS feeds of
@@ -93,14 +94,15 @@ without it nothing is called and the command stops with exit 1.
 | geography | 10 | they invest where you are, or globally |
 | warm intro | 5 | someone can introduce you |
 
-Each part prints its reason, like "checks of $250K-$1M fit the $75K-$750K
-you want (+20)". A row without a public source URL is refused and never
+Each part prints its reason, like "checks of 250.000 €-1.000.000 € fit the
+75.000 €-750.000 € you want (+20)". A row without a public source URL is refused and never
 ranked.
 
 ## Rules
 
 - **Public sources only.** The firm's own site, public Crunchbase, AngelList
-  or LinkedIn pages that a web search turns up, SEC EDGAR, the press. Never
+  or LinkedIn pages that a web search turns up, the European sources first, the US SEC
+  Form D search for the US only, the press. Never
   log in anywhere, never scrape behind a login, never scrape LinkedIn: open
   what a search result shows, and nothing else.
 - **A source on every row.** `import` and `add` refuse a row without an
@@ -143,27 +145,28 @@ ranked.
 
 ## Example: the reel
 
-Leashly (made up) is raising a $1.5M seed for a US dog-walking marketplace.
-The six investors are fictional too (`investors.example.csv`). `investors.py
-rank --stage seed --sectors "pet care; marketplaces; local services;
-consumer" --geo US --ask 1.5M --today 2026-10-26 --write`:
+Lumeo Labs (fictional, Italy) is raising a 1,500,000 seed for a dog-walking
+app. The four investors are fictional too (`.example` addresses). `investors.py
+rank --geo Europe --write`:
 
 ```
-Investor fit for a $1.5M seed round in US, sectors pet care, marketplaces, local services, consumer; checks of $75K-$750K wanted
+Investor fit for a 1.500.000 € seed round in Europe, sectors pet services; checks of 75.000 €-750.000 € wanted
   fit  name             firm                   check        stage            id
-   96  Maya Chen        Northlight Ventures    $250K-$1M    pre-seed, seed   maya-chen
-   93  Daniel Okafor    Harbor Seed Fund       $100K-$500K  seed             daniel-okafor
-   91  Priya Raman      Kite Hill Capital      $500K-$2M    seed, series a   priya-raman
-   89  Sam Whitaker     Angel investor         $25K-$100K   pre-seed, seed   sam-whitaker
-   87  Elena Brooks     Bluebell Ventures      $250K-$750K  seed             elena-brooks
-   85  Marcus Lee       Copperline VC          $100K-$400K  seed             marcus-lee
+   70  Clara Example    Alder Seed Partners    250.000 €-1.000.000 € seed             clara-example
+   70  Jonas Muster     Birch Early Capital    100.000 €-500.000 € seed             jonas-muster
+   70  Lea Exemple      Cedar Amorcage         200.000 €-800.000 € seed             lea-exemple
+   70  Tom Sample       Dogwood Angels         50.000 €-250.000 € seed             tom-sample
+  Clara Example (70): invests at seed (+25); sectors match: pet services (+15); checks of 250.000 €-1.000.000 € fit the 75.000 €-750.000 € you want (+20); no relevant deal on record (+0); invests in Europe (+10)
+  Jonas Muster (70): invests at seed (+25); sectors match: pet services (+15); checks of 100.000 €-500.000 € fit the 75.000 €-750.000 € you want (+20); no relevant deal on record (+0); invests in Europe (+10)
+  Lea Exemple (70): invests at seed (+25); sectors match: pet services (+15); checks of 200.000 €-800.000 € fit the 75.000 €-750.000 € you want (+20); no relevant deal on record (+0); invests in Europe (+10)
+  Tom Sample (70): invests at seed (+25); sectors match: pet services (+15); checks of 50.000 €-250.000 € fit the 75.000 €-750.000 € you want (+20); no relevant deal on record (+0); invests in Europe (+10)
 ```
 
-Maya's 96 is 25 (seed) + 25 (pet care, marketplaces, consumer) + 20 (her
-$250K-$1M checks fit the $75K-$750K Leashly wants) + 11 (her latest pet-care
-seed round, 196 days ago) + 10 (US) + 5 (a warm intro). Her personal line,
-"Saw you led two pet-care seed rounds, so you know the 20% fee problem
-better than anyone.", goes to `/seed-eu-closer` with her row.
+Clara's 70 is 25 (seed) + 15 (pet services) + 20 (her 250.000 €-1.000.000 €
+checks fit the 75.000 €-750.000 € Lumeo Labs wants) + 0 (no relevant deal on
+record) + 10 (Europe). Her personal line, "Your fund backed two consumer
+services that launched city by city, which is how Lumeo grows.", goes to
+`/seed-eu-closer` with her row.
 
 ## What it never does
 
