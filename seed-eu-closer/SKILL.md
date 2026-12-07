@@ -43,7 +43,7 @@ python3 "${CLAUDE_SKILL_DIR}/closer.py" due --today 2026-10-29  # who gets a fol
 python3 "${CLAUDE_SKILL_DIR}/closer.py" followup --due --extra "Here's our 60-second demo: https://..."
 python3 "${CLAUDE_SKILL_DIR}/closer.py" inbox --file replies.json            # sort replies, then --write
 python3 "${CLAUDE_SKILL_DIR}/closer.py" reply --id maya-chen --body-file answer.txt
-python3 "${CLAUDE_SKILL_DIR}/closer.py" book --id maya-chen --start "2026-11-05 10:00" --tz America/New_York --link https://meet.google.com/abc-defg-hij
+python3 "${CLAUDE_SKILL_DIR}/closer.py" book --id maya-chen --start "2026-11-05 10:00" --tz Europe/Rome --link https://meet.google.com/abc-defg-hij
 python3 "${CLAUDE_SKILL_DIR}/closer.py" status                  # the funnel
 ```
 
@@ -138,7 +138,7 @@ the row also needs `prior_consent` (YYYY-MM-DD) or it is refused. The optional
 ## Steps
 
 1. Check `seed/config.json`: the user's real name, the address they send from,
-   a postal address (anti-spam laws such as CAN-SPAM expect one). Read
+   a postal address (it makes the email more trustworthy). Read
    `seed/investors.json` from /seed-eu-investors; ask before writing to anyone
    with a personal mailbox.
 2. `closer.py draft --top 20`. Read back what it refused and why. Fix a
@@ -185,7 +185,7 @@ Saw you led two pet-care seed rounds, so you know the 20% fee problem better tha
 
 Leashly is a dog-walking app with flat prices and a backup walker on every walk.
 
-We're raising a $1.5M seed. Open to a 20-minute call next week?
+We're raising a €1.5M seed. Open to a 20-minute call next week?
 
 Not a fit? Reply 'no' and I won't follow up.
 ```
@@ -202,12 +202,14 @@ within 1 mile.") and asked "Would Thursday at 10 work for 20 minutes?". Her
 "Thursday 10am works. Send an invite." is Interested, and
 
 ```
-closer.py book --id maya-chen --start "2026-11-05 10:00" --tz America/New_York --link https://meet.google.com/abc-defg-hij
+closer.py book --id maya-chen --start "2026-11-05 10:00" --tz Europe/Rome --link https://meet.google.com/abc-defg-hij
 ```
 
 writes `seed/calls/maya-chen.ics`: "Leashly × Northlight Ventures · Intro
-call", DTSTART 20261105T150000Z, DTEND 20261105T153000Z (10:00 to 10:30 AM
-Eastern; the clocks went back on Nov 1, so it is UTC-05:00). The reel's
+call", DTSTART 20261105T090000Z, DTEND 20261105T093000Z (10:00 to 10:30 AM
+in Rome; the clocks went back on Oct 25, so it is UTC+01:00). Without `--tz`,
+the zone comes from the country pack of `startup.country`; if neither is set,
+book stops and asks for `--tz`. The reel's
 funnel, 40 sent, 12 replied, 5 interested, shows in `status` as drafted 40,
 sent 40, replied 12 (30% of sent), interested 5, booked 1.
 
