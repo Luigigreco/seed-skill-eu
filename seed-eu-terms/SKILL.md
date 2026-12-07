@@ -63,7 +63,11 @@ Amounts: `500k`, `1.5m`, `$1,500,000`. Percentages: `20` or `20%`. A SAFE:
 
 - **Post-money SAFE (US form)**, instrument id `safe-post-us`: a generic instrument, owned by no
   country (Y Combinator's standard form). The country packs add their own instruments to the
-  same engine; `instruments` lists them and `--instrument ID` on `safe` and `round` picks one.
+  same engine; `instruments` lists them (`--country cc`, or the country in `config.json`).
+- **Country instruments** come from the packs (`seed-eu-core`), id `<cc>-<entry id>`. They are
+  descriptive: each shows its source and a summary, and the terms are set by the contract. The
+  engine has conversion math only for `safe-post-us`, so `safe` and `round` with a country
+  instrument stop with exit 2. The fr pack has no verified instrument for now.
   Ownership at the cap =
   investment / post-money cap. It converts at the lower of the cap price
   (cap / company capitalization: every share, option, the unissued pool and

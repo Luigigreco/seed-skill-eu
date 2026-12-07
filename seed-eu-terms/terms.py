@@ -59,7 +59,11 @@ from fractions import Fraction
 _HERE = os.path.dirname(os.path.abspath(__file__))
 if _HERE not in sys.path:
     sys.path.insert(0, _HERE)
-from instruments import Instrument, register, get_instrument, instruments  # noqa: E402
+from instruments import Instrument, CountryInstrument, register, get_instrument, instruments  # noqa: E402
+
+_CORE = os.path.join(os.path.dirname(_HERE), "seed-eu-core")
+if _CORE not in sys.path:
+    sys.path.insert(0, _CORE)
 
 NOTE = ("Not legal advice and not investment advice: a startup lawyer should read the documents before you sign. "
         "The numbers are only as good as the inputs.")
@@ -176,6 +180,29 @@ class SafePostUS(Instrument):
 
 
 DEFAULT_INSTRUMENT = register(SafePostUS()).id
+
+
+# kind per pack entry id, letto dal nome della voce; an id not listed stays "unclassified"
+_KIND_BY_ENTRY = {
+    "convertible_shareholder_loan": "convertible", "wandeldarlehen": "convertible",
+    "asa": "advance-subscription",
+    "equity_increase_premium": "equity", "gmbh_capital_increase": "equity", "quota_categories": "equity",
+    "sfp": "hybrid",
+}
+
+
+def register_country_instruments():
+    """Register every instrument of every country pack as a descriptive CountryInstrument."""
+    try:
+        from eu_core import countries
+    except ImportError:
+        return
+    for cc in countries.available():
+        for entry in countries.load(cc).instruments:
+            register(CountryInstrument(cc, entry, _KIND_BY_ENTRY.get(entry["id"], "unclassified")))
+
+
+register_country_instruments()
 
 
 def safe_ownership(safes, inst=None):
@@ -374,20 +401,45 @@ def round_json(holders, U, V, N, P, res):
 
 def instrument_from(a):
     try:
-        return get_instrument(a.instrument)
+        inst = get_instrument(a.instrument)
     except KeyError:
         raise UsageError("unknown instrument %r; known: %s" % (a.instrument, ", ".join(i.id for i in instruments())))
+    if isinstance(inst, CountryInstrument):
+        raise UsageError("%s is descriptive: the terms of a country instrument are set by the contract, so "
+                         "there is no conversion math. %s is the only instrument with math."
+                         % (inst.id, DEFAULT_INSTRUMENT))
+    return inst
+
+
+def config_country(d):
+    """startup.country from <d>/config.json, or None."""
+    try:
+        with open(os.path.join(d, "config.json"), encoding="utf-8") as fh:
+            c = json.load(fh).get("startup", {}).get("country")
+    except (OSError, ValueError, AttributeError):
+        return None
+    return c if isinstance(c, str) and c else None
 
 
 def cmd_instruments(a):
-    rows = [i.as_dict() for i in instruments()]
+    cc = a.country or config_country(a.dir)
+    if cc is None:
+        rows = [i.as_dict() for i in instruments()]
+    else:
+        rows = [i.as_dict() for i in instruments(country=cc)]
     if a.json:
         print(json.dumps(rows, indent=2))
         return 0
+    if cc is not None:
+        if not rows:
+            print("no instrument in the %s pack yet" % cc)
+        rows = rows + [get_instrument(DEFAULT_INSTRUMENT).as_dict()]
     w = max(len(r["id"]) for r in rows)
-    print("%-*s  %-12s %-8s %s" % (w, "id", "kind", "country", "label"))
+    print("%-*s  %-20s %-8s %s" % (w, "id", "kind", "country", "label"))
     for r in rows:
-        print("%-*s  %-12s %-8s %s" % (w, r["id"], r["kind"], r["country"] or "-", r["label"]))
+        print("%-*s  %-20s %-8s %s" % (w, r["id"], r["kind"], r["country"] or "-", r["label"]))
+        if r.get("source"):
+            print("%*s  source: %s" % (w, "", r["source"]))
     return 0
 
 
@@ -842,6 +894,8 @@ def main(argv=None):
     shares(p)
     p = sub.add_parser("instruments", help="list the instruments the engine knows")
     p.add_argument("--json", action="store_true")
+    p.add_argument("--country", help="two-letter country code; default startup.country of <dir>/config.json")
+    p.add_argument("--dir", default="seed", help="the seed folder, for config.json (default ./seed)")
     p = sub.add_parser("scan", help="flag the clauses to ask a lawyer about")
     common(p)
     p.add_argument("file")
