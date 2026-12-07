@@ -27,13 +27,14 @@ _PATTERNS = [
     re.compile(r"^(?P<c>.+?)\s+sammelt\s+" + _EUR + _NUM + r"\s*" + _UNIT, re.I),
     re.compile(r"^(?P<c>.+?)\s+erh[aä]lt\s+" + _EUR + _NUM + r"\s*" + _UNIT, re.I),
 ]
-_BILLION = ("billion", "miliardi", "milliarden", "mrd")
+_FR = re.compile(r"^(?P<c>.+?)\s+l[eè]ve\s+" + _EUR + _NUM + r"\s*(milliards?|millions?)\s+d['\u2019]euros?\b", re.I)
+_BILLION = ("billion", "miliardi", "milliarden", "mrd", "milliard", "milliards")
 
 
 def funding_from_title(title):
     """Return (company, amount_eur_int) when the title announces a round, else None."""
     text = re.sub(r"\s+", " ", str(title or "")).strip()
-    for pat in _PATTERNS:
+    for pat in _PATTERNS + [_FR]:
         m = pat.match(text)
         if not m:
             continue
