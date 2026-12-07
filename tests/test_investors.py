@@ -1,5 +1,5 @@
-"""seed-investors tests. Everything here is SYNTHETIC: the investors are the reel's made-up ones
-(seed-investors/investors.example.csv, .example domains), and tests/fixtures/seed-investors/ holds
+"""seed-eu-investors tests. Everything here is SYNTHETIC: the investors are the reel's made-up ones
+(seed-eu-investors/investors.example.csv, .example domains), and tests/fixtures/seed-eu-investors/ holds
 made-up EDGAR answers (issuers with CIKs 0009990001-4, far above any real CIK, and made-up people)
 shaped like efts.sec.gov full-text search hits and Form D primary_doc.xml (schema X0708)."""
 
@@ -15,10 +15,10 @@ from contextlib import redirect_stdout, redirect_stderr
 
 from _load import load, FIX, ROOT
 
-inv = load("seed-investors", "investors")
+inv = load("seed-eu-investors", "investors")
 
-EDGAR = os.path.join(FIX, "seed-investors")
-EXAMPLE = os.path.join(ROOT, "seed-investors", "investors.example.csv")
+EDGAR = os.path.join(FIX, "seed-eu-investors")
+EXAMPLE = os.path.join(ROOT, "seed-eu-investors", "investors.example.csv")
 TODAY = inv.datetime.date(2026, 10, 26)
 LEASHLY = ["--stage", "seed", "--sectors", "pet care; marketplaces; local services; consumer", "--geo", "US",
            "--ask", "1.5M", "--today", "2026-10-26"]

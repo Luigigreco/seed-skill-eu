@@ -1,4 +1,4 @@
-"""seed-scout tests. The fixtures in tests/fixtures/seed-scout/ are SYNTHETIC: two made-up apps
+"""seed-eu-scout tests. The fixtures in tests/fixtures/seed-eu-scout/ are SYNTHETIC: two made-up apps
 (Muttmile, Pawpost) with review texts written for these tests, shaped exactly like the iTunes
 Search API, the Lookup API and the customer-reviews RSS (JSON) answered on Oct 26 2026."""
 
@@ -14,9 +14,9 @@ from contextlib import redirect_stdout, redirect_stderr
 
 from _load import load, FIX
 
-scout = load("seed-scout", "scout")
+scout = load("seed-eu-scout", "scout")
 
-DIR = os.path.join(FIX, "seed-scout")
+DIR = os.path.join(FIX, "seed-eu-scout")
 MUTT, PAW = 1900000101, 1900000202
 
 

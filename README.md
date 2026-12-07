@@ -37,12 +37,12 @@ Or as a plugin, in Claude Code:
 
 ```
 /plugin marketplace add Jakeschincariol/seed-skill
-/plugin install seed-skill@seed-skill
+/plugin install seed-skill-eu@seed-skill-eu
 ```
 
 Claude Code namespaces plugin skills, so installed as a plugin they show up as
-`/seed-skill:seed-scout` and so on. Copy the folders instead if you want plain
-`/seed-scout`:
+`/seed-skill-eu:seed-eu-scout` and so on. Copy the folders instead if you want plain
+`/seed-eu-scout`:
 
 ```bash
 git clone https://github.com/Jakeschincariol/seed-skill.git
@@ -66,17 +66,17 @@ To send email and book calls, connect Gmail and Google Calendar in Claude
 
 | command | job | what it does |
 | --- | --- | --- |
-| `/seed-scout` | Competitor Scout | Finds the weak points of your competitors: reads up to 500 of each rival app's latest App Store reviews and counts what the one- and two-star ones complain about. |
-| `/seed-investors` | Investor Finder | Researches the best investors for your idea from public sources and SEC Form D filings, then ranks them by fit with the reasons and the links. |
-| `/seed-plan` | Business Planner | Turns your idea into a business plan: the nine sections, with the unit economics worked out and every number cross-checked. |
-| `/seed-deck` | Pitch Deck Designer | Turns the plan into a 10-slide pitch deck, one self-contained file you can present or print to PDF. |
-| `/seed-closer` | The Closer | Sends personalised outreach to investors (only after your yes), manages the conversations, follows up and books the call. |
-| `/seed-market` | Market Sizer | Sizes your market top-down and bottom-up, TAM, SAM and SOM, with a source on every input. |
-| `/seed-model` | Financial Modeler | Builds the 36-month model: revenue, burn, runway, the month you break even and where the money goes. |
-| `/seed-coach` | Pitch Coach | Drills you on the hard questions this investor will ask, tailored to your numbers and your competitors. |
-| `/seed-terms` | Term Sheet Reader | Reads a SAFE or a term sheet in plain English, does the dilution math and flags the clauses to ask a lawyer about. |
-| `/seed-dataroom` | Data Room Builder | Builds the data room investors ask for and tells you what is missing. |
-| `/seed-updates` | Investor Updates | Writes the monthly update that keeps investors, and the ones who said "not now", warm. |
+| `/seed-eu-scout` | Competitor Scout | Finds the weak points of your competitors: reads up to 500 of each rival app's latest App Store reviews and counts what the one- and two-star ones complain about. |
+| `/seed-eu-investors` | Investor Finder | Researches the best investors for your idea from public sources and SEC Form D filings, then ranks them by fit with the reasons and the links. |
+| `/seed-eu-plan` | Business Planner | Turns your idea into a business plan: the nine sections, with the unit economics worked out and every number cross-checked. |
+| `/seed-eu-deck` | Pitch Deck Designer | Turns the plan into a 10-slide pitch deck, one self-contained file you can present or print to PDF. |
+| `/seed-eu-closer` | The Closer | Sends personalised outreach to investors (only after your yes), manages the conversations, follows up and books the call. |
+| `/seed-eu-market` | Market Sizer | Sizes your market top-down and bottom-up, TAM, SAM and SOM, with a source on every input. |
+| `/seed-eu-model` | Financial Modeler | Builds the 36-month model: revenue, burn, runway, the month you break even and where the money goes. |
+| `/seed-eu-coach` | Pitch Coach | Drills you on the hard questions this investor will ask, tailored to your numbers and your competitors. |
+| `/seed-eu-terms` | Term Sheet Reader | Reads a SAFE or a term sheet in plain English, does the dilution math and flags the clauses to ask a lawyer about. |
+| `/seed-eu-dataroom` | Data Room Builder | Builds the data room investors ask for and tells you what is missing. |
+| `/seed-eu-updates` | Investor Updates | Writes the monthly update that keeps investors, and the ones who said "not now", warm. |
 
 ## How to use it
 
@@ -100,31 +100,31 @@ The startup in the reel is made up: **Leashly**, "a dog-walking app with flat
 prices and a backup walker on every walk", raising a $1.5M seed. The
 competitors and the market numbers are real.
 
-1. **`/seed-scout`** read the 500 most recent App Store reviews of Rover and of
+1. **`/seed-eu-scout`** read the 500 most recent App Store reviews of Rover and of
    Wag! on October 25, 2026. Rover (4.9 stars, 515,771 ratings): 106 of its 341
    one- and two-star reviews mention fees. Wag! (4.8 stars, 67,447 ratings): 81
    of its 324 mention cancellations. Those are the weak points: fees, and
    walkers who cancel at the last minute.
-2. **`/seed-market`** sized it from APPA's 2026 report: $158 billion of US pet
+2. **`/seed-eu-market`** sized it from APPA's 2026 report: $158 billion of US pet
    spending in 2025, and 71 million US homes (53%) with a dog.
-3. **`/seed-model`** ran 36 months at $25 a walk and a 15% take rate, with the
-   $1.5M raise (the example assumptions in `seed-model/`): $467,400 of revenue
+3. **`/seed-eu-model`** ran 36 months at $25 a walk and a 15% take rate, with the
+   $1.5M raise (the example assumptions in `seed-eu-model/`): $467,400 of revenue
    in year 1 and $2,993,520 in year 3, $2.23 of contribution per walk, LTV:CAC
    of 4.24x, peak burn $82,801 in month 5, break-even in month 29, and cash
    that never runs out (its low point is $252,553).
-4. **`/seed-plan`** and **`/seed-deck`** turned that into the nine-section plan
+4. **`/seed-eu-plan`** and **`/seed-eu-deck`** turned that into the nine-section plan
    and the 10-slide deck that ends on "$1.5M seed to launch in 3 cities".
-5. **`/seed-investors`** ranked the investors who back pet and local-services
+5. **`/seed-eu-investors`** ranked the investors who back pet and local-services
    marketplaces at seed (the reel's names, like Maya Chen of Northlight
    Ventures, are fictional too).
-6. **`/seed-closer`** drafted one email per investor, each with its own first
+6. **`/seed-eu-closer`** drafted one email per investor, each with its own first
    line ("Saw you led two pet-care seed rounds..."). After the yes, it
    followed up on day 3 and day 7 of the ones that went quiet, sorted the
    replies, answered Maya's take-rate question from the plan, and when she
    wrote "Thursday 10am works", wrote the invite: Leashly x Northlight
    Ventures, Thursday November 5, 10:00 AM ET.
-7. **`/seed-coach`** prepared the 20-minute call, and **`/seed-terms`** and
-   **`/seed-dataroom`** are there for what comes after it.
+7. **`/seed-eu-coach`** prepared the 20-minute call, and **`/seed-eu-terms`** and
+   **`/seed-eu-dataroom`** are there for what comes after it.
 
 ## Fine print
 
@@ -132,7 +132,7 @@ competitors and the market numbers are real.
 arithmetic. Investors decide whether to invest, based on your business. A
 better deck and a faster follow-up help; they do not guarantee a check.
 
-**Nothing sends without your yes.** Only `/seed-closer` can lead to an email,
+**Nothing sends without your yes.** Only `/seed-eu-closer` can lead to an email,
 and only after you approve that batch in the chat. Set your Gmail connector's
 send tool to "Needs approval" (Customize, Connectors, tool permissions), never
 "Always allow", so Claude's own "Allow once / Deny" card is a second check.
@@ -145,7 +145,7 @@ the link for every fact. It never logs in anywhere, never scrapes behind a
 login and never scrapes LinkedIn. Check a fact before you lean on it in an
 email.
 
-**Not legal advice.** `/seed-terms` explains the common clauses and does the
+**Not legal advice.** `/seed-eu-terms` explains the common clauses and does the
 dilution math. Have a startup lawyer read anything before you sign it.
 
 **Not investment advice.** The model and the market size are only as good as

@@ -12,8 +12,8 @@ from contextlib import redirect_stdout, redirect_stderr
 
 from _load import load, ROOT, FIX
 
-closer = load("seed-closer", "closer")
-F = os.path.join(FIX, "seed-closer")
+closer = load("seed-eu-closer", "closer")
+F = os.path.join(FIX, "seed-eu-closer")
 D = datetime.date
 RULES = closer.outreach_rules({})
 MAYA_LINE = "Saw you led two pet-care seed rounds, so you know the 20% fee problem better than anyone."
@@ -255,7 +255,7 @@ class Flow(unittest.TestCase):
             self.assertRegex(text, r"REFUSED %s: .*%s" % (rid, re.escape(why)))
 
     def test_the_example_config_name_is_refused(self):
-        with open(os.path.join(ROOT, "seed-plan", "config.example.json")) as fh:
+        with open(os.path.join(ROOT, "seed-eu-plan", "config.example.json")) as fh:
             cfg = json.load(fh)
         with self.assertRaises(closer.CloserError) as cm:
             closer.sender_of(cfg)
@@ -274,7 +274,7 @@ class Flow(unittest.TestCase):
         self.assertIn("note: maya-chen: the subject is", text)
 
     def test_template_must_keep_the_opt_out(self):
-        with open(os.path.join(ROOT, "seed-closer", "template.txt")) as fh:
+        with open(os.path.join(ROOT, "seed-eu-closer", "template.txt")) as fh:
             tpl = fh.read()
         with open(os.path.join(self.d, "template.txt"), "w") as fh:
             fh.write(tpl.replace("{optout}", ""))

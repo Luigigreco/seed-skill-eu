@@ -9,8 +9,8 @@ from contextlib import redirect_stdout, redirect_stderr
 
 from _load import load, FIX
 
-room = load("seed-dataroom", "dataroom")
-with open(os.path.join(FIX, "seed-dataroom", "room.json")) as fh:
+room = load("seed-eu-dataroom", "dataroom")
+with open(os.path.join(FIX, "seed-eu-dataroom", "room.json")) as fh:
     ROOM = json.load(fh)
 TODAY = ROOM["today"]
 
