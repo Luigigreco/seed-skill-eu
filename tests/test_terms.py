@@ -9,8 +9,8 @@ from fractions import Fraction as Fr
 
 from _load import load, FIX
 
-terms = load("seed-terms", "terms")
-F = os.path.join(FIX, "seed-terms")
+terms = load("seed-eu-terms", "terms")
+F = os.path.join(FIX, "seed-eu-terms")
 
 
 def run(argv):

@@ -1,4 +1,4 @@
-"""seed-deck tests. tests/fixtures/seed-deck/leashly/ is a seed/ folder after seed-plan's
+"""seed-eu-deck tests. tests/fixtures/seed-eu-deck/leashly/ is a seed/ folder after seed-eu-plan's
 `plan.py build --today 2026-10-26` on its Leashly fixture: plan.json with its numbers block, plus
 the model, market, competitors and config files the lint traces numbers to."""
 
@@ -14,9 +14,9 @@ from contextlib import redirect_stdout, redirect_stderr
 
 from _load import load, FIX, ROOT
 
-deck = load("seed-deck", "deck")
+deck = load("seed-eu-deck", "deck")
 
-LEASHLY = os.path.join(FIX, "seed-deck", "leashly")
+LEASHLY = os.path.join(FIX, "seed-eu-deck", "leashly")
 ORDER = ["title", "problem", "solution", "market", "competition", "business_model", "go_to_market", "team",
          "financials", "ask"]
 
@@ -156,7 +156,7 @@ class Lint(unittest.TestCase):
         self.plan["sections"][6].update(text="", pitch="", points=[])
         self.plan["sections"][1].update(text="", pitch="")
         found = self.issues()
-        self.assertIn("The market slide has no data: run /seed-market, then plan.py build.", found)
+        self.assertIn("The market slide has no data: run /seed-eu-market, then plan.py build.", found)
         self.assertIn("The team slide has no people: add the team to seed/plan.json, then plan.py build.", found)
         self.assertIn("Slide 8 (Team) is empty: write its section in seed/plan.json, then plan.py build.", found)
         self.assertIn("Slide 7 (Go to market) is empty: write its section in seed/plan.json, then plan.py build.",
@@ -238,7 +238,7 @@ class Cli(unittest.TestCase):
         self.assertEqual(code, 0, err)
         self.assertIn("Wrote seed/deck.html: 10 slides", out)
         self.assertIn("Lint: clean", out)
-        self.assertIn("/seed-coach", out)
+        self.assertIn("/seed-eu-coach", out)
         with open(os.path.join("seed", "deck.html"), encoding="utf-8") as fh:
             self.assertEqual(fh.read().count('<section class="slide'), 10)
         code, out, _ = run(["outline"])
@@ -281,20 +281,20 @@ class Cli(unittest.TestCase):
         shutil.rmtree("seed")
         code, _, err = run(["lint"])
         self.assertEqual(code, 2)
-        self.assertIn("run /seed-plan first", err)
+        self.assertIn("run /seed-eu-plan first", err)
         self.assertEqual(run([])[0], 2)
 
 
 class SkillDoc(unittest.TestCase):
     def test_skill_md(self):
-        with open(os.path.join(ROOT, "seed-deck", "SKILL.md"), encoding="utf-8") as fh:
+        with open(os.path.join(ROOT, "seed-eu-deck", "SKILL.md"), encoding="utf-8") as fh:
             text = fh.read()
-        self.assertTrue(text.startswith("---\nname: seed-deck\ndescription: >-\n"))
+        self.assertTrue(text.startswith("---\nname: seed-eu-deck\ndescription: >-\n"))
         self.assertGreater(len(text.splitlines()), 60)
         self.assertIn("${CLAUDE_SKILL_DIR}", text)
         self.assertIn("## Example: the reel", text)
         low = " ".join(text.lower().split())
-        for must in ("not investment advice", "investors decide", "/seed-plan", "/seed-coach", "/seed-closer",
+        for must in ("not investment advice", "investors decide", "/seed-eu-plan", "/seed-eu-coach", "/seed-eu-closer",
                      "35 words", "one idea a slide", "16:9", "print", "arrow", "106 of 341", "$8.5b", "4.24x",
                      "month 29", "$600k (40%)"):
             self.assertIn(must, low)

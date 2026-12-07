@@ -1,6 +1,6 @@
-"""seed-plan tests. tests/fixtures/seed-plan/leashly/ is a seed/ folder in the shapes of the
-spec: config.json (seed-plan's own example), plan.json with the nine sections written,
-model.json (seed-model's output for its example), and synthetic market.json and
+"""seed-eu-plan tests. tests/fixtures/seed-eu-plan/leashly/ is a seed/ folder in the shapes of the
+spec: config.json (seed-eu-plan's own example), plan.json with the nine sections written,
+model.json (seed-eu-model's output for its example), and synthetic market.json and
 competitors.json carrying the reel's numbers."""
 
 import copy
@@ -15,11 +15,11 @@ from decimal import Decimal
 
 from _load import load, FIX, ROOT
 
-plan = load("seed-plan", "plan")
-model = load("seed-model", "model")
+plan = load("seed-eu-plan", "plan")
+model = load("seed-eu-model", "model")
 
-LEASHLY = os.path.join(FIX, "seed-plan", "leashly")
-TINY = os.path.join(FIX, "seed-model", "tiny.json")
+LEASHLY = os.path.join(FIX, "seed-eu-plan", "leashly")
+TINY = os.path.join(FIX, "seed-eu-model", "tiny.json")
 SECTION_TITLES = ["Executive summary", "Problem", "Solution", "Market", "Competition", "Business model",
                   "Go-to-market", "Financial plan", "Use of funds"]
 
@@ -78,8 +78,8 @@ class Numbers(unittest.TestCase):
         self.assertEqual((ue["contribution_per_order"], ue["contribution_per_customer_month"]), (2.225, 17.8))
         self.assertEqual((ue["ltv"], ue["ltv_cac"], ue["cac_payback_months"]), (254.29, 4.24, 3.37))
         self.assertEqual([c["amount"] for c in ue["costs"]], [1.025, 0.5])
-        # the same as seed-model's own numbers, for any assumptions
-        for doc in (read(os.path.join(ROOT, "seed-model", "assumptions.example.json")), read(TINY)):
+        # the same as seed-eu-model's own numbers, for any assumptions
+        for doc in (read(os.path.join(ROOT, "seed-eu-model", "assumptions.example.json")), read(TINY)):
             mine = plan.unit_economics(model.clean(doc))
             theirs = model.run_model(doc)["unit_economics"]
             for k, v in theirs.items():
@@ -138,7 +138,7 @@ class Cli(unittest.TestCase):
         self.assertIn("Wrote seed/config.json.", out)
         self.assertIn("Wrote seed/plan.json.", out)
         # the shape matches the example in the skill folder
-        ex = read(os.path.join(ROOT, "seed-plan", "config.example.json"))
+        ex = read(os.path.join(ROOT, "seed-eu-plan", "config.example.json"))
         self.assertEqual(sorted(k for k in ex if not k.startswith("_")), sorted(cfg))
         self.assertEqual(sorted(ex["startup"]), sorted(cfg["startup"]))
         self.assertEqual(ex["outreach"], cfg["outreach"])
@@ -176,7 +176,7 @@ class Cli(unittest.TestCase):
                      "  Per walk     price $25.00, take 15% = $3.75, contribution $2.23",
                      "  LTV:CAC      4.24x, CAC payback 3.37 months",
                      "Every check passed",
-                     "Wrote seed/plan.md and seed/plan.json.", "/seed-deck"):
+                     "Wrote seed/plan.md and seed/plan.json.", "/seed-eu-deck"):
             self.assertIn(line, out)
         with open(self.path("plan.md"), encoding="utf-8") as fh:
             md = fh.read()
@@ -216,7 +216,7 @@ class Cli(unittest.TestCase):
         self.assertEqual(n["use_of_funds_pct"], {"Product and engineering": 40, "City launches (3 cities)": 30,
                                                  "Marketing": 20, "Operations and insurance": 10})
         # the deck's fixture is this build
-        self.assertEqual(p, read(os.path.join(FIX, "seed-deck", "leashly", "plan.json")))
+        self.assertEqual(p, read(os.path.join(FIX, "seed-eu-deck", "leashly", "plan.json")))
         self.assertEqual(run(["check"])[0], 0)
 
     def test_flags_disagreements(self):
@@ -254,9 +254,9 @@ class Cli(unittest.TestCase):
         for f in ("model.json", "market.json", "competitors.json"):
             os.remove(self.path(f))
         flags, notes = self.flags()
-        self.assertIn("No seed/model.json: run /seed-model first, then build again.", flags)
-        self.assertIn("No seed/market.json: run /seed-market first, then build again.", flags)
-        self.assertIn("No seed/competitors.json: run /seed-scout first, then build again.", flags)
+        self.assertIn("No seed/model.json: run /seed-eu-model first, then build again.", flags)
+        self.assertIn("No seed/market.json: run /seed-eu-market first, then build again.", flags)
+        self.assertIn("No seed/competitors.json: run /seed-eu-scout first, then build again.", flags)
         self.assertTrue(any(n.startswith("Problem text: 106, 341, 81, 324 are in none") for n in notes), notes)
         code, out, _ = run(["build", "--today", "2026-10-26"])
         self.assertEqual(code, 0)                     # build still writes, and says what to fix
@@ -325,14 +325,14 @@ class Cli(unittest.TestCase):
 
 class SkillDoc(unittest.TestCase):
     def test_skill_md(self):
-        with open(os.path.join(ROOT, "seed-plan", "SKILL.md"), encoding="utf-8") as fh:
+        with open(os.path.join(ROOT, "seed-eu-plan", "SKILL.md"), encoding="utf-8") as fh:
             text = fh.read()
-        self.assertTrue(text.startswith("---\nname: seed-plan\ndescription: >-\n"))
+        self.assertTrue(text.startswith("---\nname: seed-eu-plan\ndescription: >-\n"))
         self.assertGreater(len(text.splitlines()), 60)
         self.assertIn("${CLAUDE_SKILL_DIR}", text)
         self.assertIn("## Example: the reel", text)
         low = " ".join(text.lower().split())
-        for must in ("not investment advice", "/seed-deck", "/seed-model", "/seed-market", "/seed-scout",
+        for must in ("not investment advice", "/seed-eu-deck", "/seed-eu-model", "/seed-eu-market", "/seed-eu-scout",
                      "investors decide", "106 of 341", "81 of 324", "515,771", "$158b", "$8.5b", "$2.23", "4.24x",
                      "month 29", "config.example.json"):
             self.assertIn(must, low)

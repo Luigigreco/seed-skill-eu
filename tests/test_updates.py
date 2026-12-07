@@ -1,5 +1,5 @@
-"""seed-updates tests. tests/fixtures/seed-updates/metrics.json is the Leashly pilot example
-(fictional) with seed-plan's example config; edge.json covers a raise landing, an explicit net
+"""seed-eu-updates tests. tests/fixtures/seed-eu-updates/metrics.json is the Leashly pilot example
+(fictional) with seed-eu-plan's example config; edge.json covers a raise landing, an explicit net
 burn, a gap month, a metric that starts late and a month where the cash grows."""
 
 import io
@@ -13,11 +13,11 @@ from decimal import Decimal
 
 from _load import load, FIX, ROOT
 
-upd = load("seed-updates", "update")
+upd = load("seed-eu-updates", "update")
 
-LEASHLY = os.path.join(FIX, "seed-updates", "metrics.json")
-CONFIG = os.path.join(FIX, "seed-updates", "config.json")
-EDGE = os.path.join(FIX, "seed-updates", "edge.json")
+LEASHLY = os.path.join(FIX, "seed-eu-updates", "metrics.json")
+CONFIG = os.path.join(FIX, "seed-eu-updates", "config.json")
+EDGE = os.path.join(FIX, "seed-eu-updates", "edge.json")
 
 
 def read(path):
@@ -173,7 +173,7 @@ class Cli(unittest.TestCase):
         code, out, _ = run(["init"])
         self.assertEqual(code, 0)
         self.assertEqual(read(os.path.join("seed", "metrics.json")),
-                         read(os.path.join(ROOT, "seed-updates", "metrics.example.json")))
+                         read(os.path.join(ROOT, "seed-eu-updates", "metrics.example.json")))
         code, _, err = run(["init"])
         self.assertEqual(code, 1)
         self.assertIn("already exists", err)
@@ -240,14 +240,14 @@ class Cli(unittest.TestCase):
 
 class SkillDoc(unittest.TestCase):
     def test_skill_md(self):
-        with open(os.path.join(ROOT, "seed-updates", "SKILL.md"), encoding="utf-8") as fh:
+        with open(os.path.join(ROOT, "seed-eu-updates", "SKILL.md"), encoding="utf-8") as fh:
             text = fh.read()
-        self.assertTrue(text.startswith("---\nname: seed-updates\ndescription: >-\n"))
+        self.assertTrue(text.startswith("---\nname: seed-eu-updates\ndescription: >-\n"))
         self.assertGreater(len(text.splitlines()), 60)
         self.assertIn("${CLAUDE_SKILL_DIR}", text)
         self.assertIn("## Example: the reel", text)
         low = " ".join(text.lower().split())
-        for must in ("not investment advice", "yes", "opt-out", "not now", "/seed-closer", "{first_name}",
+        for must in ("not investment advice", "yes", "opt-out", "not now", "/seed-eu-closer", "{first_name}",
                      "$177,800", "$18,100", "9.8 months", "sep 2027", "never send", "lowlights"):
             self.assertIn(must, low)
         self.assertNotIn("\u2014", text)

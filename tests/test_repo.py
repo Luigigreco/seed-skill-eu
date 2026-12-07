@@ -6,14 +6,14 @@ import unittest
 from _load import ROOT
 
 # the eleven folders the reel's repo card shows, in the reel's order
-SKILLS = ["seed-scout", "seed-investors", "seed-plan", "seed-deck", "seed-closer", "seed-market",
-          "seed-model", "seed-coach", "seed-terms", "seed-dataroom", "seed-updates"]
+SKILLS = ["seed-eu-scout", "seed-eu-investors", "seed-eu-plan", "seed-eu-deck", "seed-eu-closer", "seed-eu-market",
+          "seed-eu-model", "seed-eu-coach", "seed-eu-terms", "seed-eu-dataroom", "seed-eu-updates"]
 ABOUT = ("11 Claude skills that take your startup from idea to funded: competitor research, investor "
          "matching, a business plan, a pitch deck and a closer that books your investor calls.")
 # skills that can lead to an email leaving the user's account carry the yes rule
-SENDS = ["seed-closer"]
+SENDS = ["seed-eu-closer"]
 # skills that touch money or contracts carry their disclaimer
-DISCLAIMERS = {"seed-terms": "not legal advice"}
+DISCLAIMERS = {"seed-eu-terms": "not legal advice"}
 PERSONAL = re.compile(r"[A-Za-z0-9._%+-]+@(gmail|yahoo|hotmail|outlook|icloud|proton)\.(com|me)", re.I)
 
 
@@ -47,7 +47,7 @@ class Repo(unittest.TestCase):
         for s in SKILLS:
             py = [f for f in os.listdir(os.path.join(ROOT, s)) if f.endswith(".py")]
             self.assertTrue(py, "%s has no tool" % s)
-            self.assertIn("test_%s.py" % s.split("-", 1)[1], tests, s)
+            self.assertIn("test_%s.py" % s.split("-", 2)[2], tests, s)
 
     def test_frontmatter_name_and_description(self):
         for s in SKILLS:
@@ -74,13 +74,13 @@ class Repo(unittest.TestCase):
     def test_plugin_manifest_points_at_the_root_skills(self):
         with open(os.path.join(ROOT, ".claude-plugin", "plugin.json")) as fh:
             plugin = json.load(fh)
-        self.assertEqual(plugin["name"], "seed-skill")
+        self.assertEqual(plugin["name"], "seed-skill-eu")
         self.assertEqual(plugin["skills"], "./")
         self.assertEqual(plugin["description"], ABOUT)
         with open(os.path.join(ROOT, ".claude-plugin", "marketplace.json")) as fh:
             market = json.load(fh)
-        self.assertEqual(market["name"], "seed-skill")
-        self.assertEqual(market["plugins"][0]["name"], "seed-skill")
+        self.assertEqual(market["name"], "seed-skill-eu")
+        self.assertEqual(market["plugins"][0]["name"], "seed-skill-eu")
         self.assertEqual(market["plugins"][0]["source"], "./")
 
     def test_readme_carries_the_reel_copy(self):
@@ -90,7 +90,7 @@ class Repo(unittest.TestCase):
         for line in (ABOUT,
                      "https://github.com/Jakeschincariol/seed-skill install skill",
                      "/plugin marketplace add Jakeschincariol/seed-skill",
-                     "/plugin install seed-skill@seed-skill",
+                     "/plugin install seed-skill-eu@seed-skill-eu",
                      "## Fine print"):
             self.assertIn(line, readme)
         for s in SKILLS:

@@ -1,6 +1,6 @@
-"""seed-market tests. The worked example is the reel's made-up startup Leashly: the only real
+"""seed-eu-market tests. The worked example is the reel's made-up startup Leashly: the only real
 numbers are APPA's (71M US homes with a dog, 53% of homes, $158B of US pet spend in 2025); every
-other input is a labelled assumption. tests/fixtures/seed-market/market-bad.json is synthetic."""
+other input is a labelled assumption. tests/fixtures/seed-eu-market/market-bad.json is synthetic."""
 
 import io
 import json
@@ -13,9 +13,9 @@ from decimal import Decimal
 
 from _load import load, FIX
 
-mk = load("seed-market", "market")
+mk = load("seed-eu-market", "market")
 
-BAD = os.path.join(FIX, "seed-market", "market-bad.json")
+BAD = os.path.join(FIX, "seed-eu-market", "market-bad.json")
 APPA = "APPA 2026 State of the Industry report (americanpetproducts.org)"
 TOP = ["top-down", "--population", "71M", "--population-name", "US homes with a dog", "--population-source", APPA,
        "--share", "10%", "--share-name", "share that pays for dog walking",

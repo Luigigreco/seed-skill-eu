@@ -1,7 +1,7 @@
-"""seed-coach tests. tests/fixtures/seed-coach/seed/ is a SYNTHETIC seed folder for the reel's made-up
+"""seed-eu-coach tests. tests/fixtures/seed-eu-coach/seed/ is a SYNTHETIC seed folder for the reel's made-up
 startup Leashly: config, competitors (the reel's App Store counts, no review text), a model.json in the
-seed-model schema, market.json and investors.json written by this repo's own tools, a booked pipeline
-row and the call invite seed-closer would write (Thu Nov 5 2026, 15:00 UTC = 10:00 AM ET)."""
+seed-eu-model schema, market.json and investors.json written by this repo's own tools, a booked pipeline
+row and the call invite seed-eu-closer would write (Thu Nov 5 2026, 15:00 UTC = 10:00 AM ET)."""
 
 import io
 import json
@@ -13,10 +13,10 @@ from contextlib import redirect_stdout, redirect_stderr
 
 from _load import load, FIX, ROOT
 
-coach = load("seed-coach", "coach")
+coach = load("seed-eu-coach", "coach")
 
-SEED = os.path.join(FIX, "seed-coach", "seed")
-BANK = os.path.join(ROOT, "seed-coach", "questions.json")
+SEED = os.path.join(FIX, "seed-eu-coach", "seed")
+BANK = os.path.join(ROOT, "seed-eu-coach", "questions.json")
 STRONG = ("15% flat, no owner fee. We keep $3.75 of every $25 walk and $2.23 after card fees and the backup "
           "walker. Rover keeps 20% of sitter bookings and adds an owner fee.")
 

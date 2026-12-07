@@ -1,4 +1,4 @@
-"""seed-model tests. The Leashly assumptions are seed-model/assumptions.example.json (the reel's
+"""seed-eu-model tests. The Leashly assumptions are seed-eu-model/assumptions.example.json (the reel's
 fictional startup); tiny.json is small enough to check by hand."""
 
 import copy
@@ -14,12 +14,12 @@ from decimal import Decimal, ROUND_HALF_UP
 
 from _load import load, FIX, ROOT
 
-model = load("seed-model", "model")
+model = load("seed-eu-model", "model")
 
-EXAMPLE = os.path.join(ROOT, "seed-model", "assumptions.example.json")
-TINY = os.path.join(FIX, "seed-model", "tiny.json")
-BAD = os.path.join(FIX, "seed-model", "bad.json")
-PLAN_MODEL = os.path.join(FIX, "seed-plan", "leashly", "model.json")
+EXAMPLE = os.path.join(ROOT, "seed-eu-model", "assumptions.example.json")
+TINY = os.path.join(FIX, "seed-eu-model", "tiny.json")
+BAD = os.path.join(FIX, "seed-eu-model", "bad.json")
+PLAN_MODEL = os.path.join(FIX, "seed-eu-plan", "leashly", "model.json")
 
 
 def read(path):
@@ -231,7 +231,7 @@ class Cli(unittest.TestCase):
         code, out, _ = run(["run", "--write"])
         self.assertEqual(code, 0)
         self.assertIn("Wrote seed/model.json.", out)
-        self.assertIn("/seed-plan", out)
+        self.assertIn("/seed-eu-plan", out)
         self.assertEqual(read(os.path.join("seed", "model.json")), read(PLAN_MODEL))
 
         code, out, _ = run(["csv"])
@@ -295,14 +295,14 @@ class Cli(unittest.TestCase):
 
 class SkillDoc(unittest.TestCase):
     def test_skill_md(self):
-        with open(os.path.join(ROOT, "seed-model", "SKILL.md"), encoding="utf-8") as fh:
+        with open(os.path.join(ROOT, "seed-eu-model", "SKILL.md"), encoding="utf-8") as fh:
             text = fh.read()
-        self.assertTrue(text.startswith("---\nname: seed-model\ndescription: >-\n"))
+        self.assertTrue(text.startswith("---\nname: seed-eu-model\ndescription: >-\n"))
         self.assertGreater(len(text.splitlines()), 60)
         self.assertIn("${CLAUDE_SKILL_DIR}", text)
         self.assertIn("## Example: the reel", text)
         low = " ".join(text.lower().split())
-        for must in ("not investment advice", "/seed-plan", "/seed-deck", "$467,400", "month 29", "$82,801",
+        for must in ("not investment advice", "/seed-eu-plan", "/seed-eu-deck", "$467,400", "month 29", "$82,801",
                      "4.24x", "$252,553", "use of funds", "## steps"):
             self.assertIn(must, low)
         self.assertNotIn("\u2014", text)
