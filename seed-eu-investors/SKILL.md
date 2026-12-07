@@ -68,6 +68,9 @@ SEC EDGAR is the adapter `edgar`, for `us` only. It runs only with `--source edg
 `--country us`), needs the `sec_user_agent` below when online, and is never used for a
 European country. The `formd` command is unchanged.
 
+The adapters `it-news` (EconomyUp) and `de-htgf` (High-Tech Gruenderfonds) read the RSS feeds of
+those sites. They are news, not registers: a lead is a headline that reports a round, and the amount is the one in the headline.
+
 ## How fit works
 
 | part | points | how |
