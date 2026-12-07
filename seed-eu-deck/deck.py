@@ -37,6 +37,10 @@ import re
 import sys
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), "seed-eu-core"))
+from eu_core.money import MONEY_FORMATS, format_money  # noqa: E402
+
 SECTIONS = [("executive_summary", "Executive summary"), ("problem", "Problem"), ("solution", "Solution"),
             ("market", "Market"), ("competition", "Competition"), ("business_model", "Business model"),
             ("go_to_market", "Go-to-market"), ("financial_plan", "Financial plan"), ("use_of_funds", "Use of funds")]
@@ -48,8 +52,9 @@ MAX_SENTENCES = 2
 MAX_POINTS = 3
 HEX = re.compile(r"^#[0-9A-Fa-f]{6}$")
 MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-NUM_RE = re.compile(r"(?<![\w.])(\$)?(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?"
-                    r"(?:\s?(thousand|million|billion|bn|[KkMB])(?![A-Za-z]))?(\s?%|x(?![A-Za-z]))?(?![\w])")
+NUM_SRC = (r"(?<![\w.])(%s)?(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?"
+           r"(?:\s?(thousand|million|billion|bn|[KkMB])(?![A-Za-z]))?(\s?%%|x(?![A-Za-z]))?(?![\w])")
+NUM_RE = re.compile(NUM_SRC % r"\$")
 DATE_RE = re.compile(r"^\d{4}-\d{2}(-\d{2})?([T ].*)?$")
 SCALE = {"k": 3, "thousand": 3, "m": 6, "million": 6, "b": 9, "bn": 9, "billion": 9}
 
@@ -82,25 +87,40 @@ def trim(q):
     return s.rstrip("0").rstrip(".") if "." in s else s
 
 
-def money(x, dp=None):
+def money(x, dp=None, cc=None):
+    """$1,500,000 for whole amounts, $2.23 for the rest (or a fixed dp). With a country: its currency
+    and its way of writing numbers (eu_core.money, CLDR 49), the same as seed-eu-plan."""
     d = D(x)
     if dp is None:
         dp = 0 if d == d.to_integral_value() else 2
     q = rnd(d, dp)
+    if cc:
+        try:
+            text = format_money(q, cc)
+        except ValueError as e:
+            raise DeckError(str(e))
+        if not dp:
+            # drop the decimal separator and "00" that format_money adds
+            text = re.sub(r"[.,]00(?=\D|$)", "", text)
+        return text
     return "%s$%s" % ("-" if q < 0 else "", format(abs(q), ",f"))
 
 
-def short_money(x):
-    """$158B, $8.5B, $22.8M, $2.99M, $467K, $82.8K, $950 (the same rounding seed-eu-plan uses)."""
+def short_money(x, cc=None):
+    """$158B, $8.5B, $22.8M, $2.99M, $467K, $82.8K, $950 (the same rounding seed-eu-plan uses). uk keeps
+    the suffix with the pound sign; it, de and fr write the whole amount (CLDR compact forms not verified)."""
     d = D(x)
+    if cc and cc != "uk":
+        return money(rnd(d, 0), 0, cc)
+    sym = "$" if not cc else "\u00a3"
     sign, a = ("-" if d < 0 else ""), abs(d)
     if a >= Decimal("1e9"):
-        return "%s$%sB" % (sign, trim(rnd(a / Decimal("1e9"), 1)))
+        return "%s%s%sB" % (sign, sym, trim(rnd(a / Decimal("1e9"), 1)))
     if a >= Decimal("1e6"):
-        return "%s$%sM" % (sign, trim(rnd(a / Decimal("1e6"), 1 if a >= Decimal("1e7") else 2)))
+        return "%s%s%sM" % (sign, sym, trim(rnd(a / Decimal("1e6"), 1 if a >= Decimal("1e7") else 2)))
     if a >= Decimal("1e3"):
-        return "%s$%sK" % (sign, trim(rnd(a / Decimal("1e3"), 0 if a >= Decimal("1e5") else 1)))
-    return "%s$%s" % (sign, trim(rnd(a, 0)))
+        return "%s%s%sK" % (sign, sym, trim(rnd(a / Decimal("1e3"), 0 if a >= Decimal("1e5") else 1)))
+    return "%s%s%s" % (sign, sym, trim(rnd(a, 0)))
 
 
 def pct(x, dp=1):
@@ -116,9 +136,40 @@ def month_name(ym):
     return "%s %s" % (MONTH_NAMES[int(m.group(2)) - 1], m.group(1)) if m else str(ym or "")
 
 
-def tokens(text):
+_RE_CACHE = {}
+
+
+def _country_res(cc):
+    """(regex for amounts written the way the country writes them, regex for the rest of the numbers).
+    uk: the pound sign in front, the English separators, K/M/B kept. it, de, fr: the euro sign behind,
+    a dot (fr: U+202F) between thousands, a comma for decimals, no compact suffix."""
+    if cc not in _RE_CACHE:
+        fmt = MONEY_FORMATS.get(cc)
+        if fmt is None:
+            _RE_CACHE[cc] = (None, NUM_RE)
+        elif fmt["symbol_first"]:
+            _RE_CACHE[cc] = (None, re.compile(NUM_SRC % re.escape(fmt["symbol"])))
+        else:
+            _RE_CACHE[cc] = (re.compile(
+                r"(?<![\w.,])(\d{1,3}(?:%s\d{3})+|\d+)(?:%s(\d+))?[ \u00a0\u202f]?%s(?![\w])" % (
+                    re.escape(fmt["group"]), re.escape(fmt["decimal"]), re.escape(fmt["symbol"]))), NUM_RE)
+    return _RE_CACHE[cc]
+
+
+def tokens(text, cc=None):
+    """Every number written in a text: [(as written, kind, value, decimals, scale)]. With a country its
+    amounts are read in its own format (1.500.000 EUR, 2,23 EUR, GBP 1.5M); the rest stays English."""
+    text = str(text)
     out = []
-    for m in NUM_RE.finditer(str(text)):
+    local, general = _country_res(cc)
+    if local:
+        def take(m):
+            frac = m.group(2) or ""
+            out.append((m.group(0).strip(), "money", Decimal(re.sub(r"\D", "", m.group(1)) + ("." + frac if frac else "")),
+                        len(frac), 0))
+            return " "
+        text = local.sub(take, text)
+    for m in general.finditer(text):
         dollar, whole, frac, suffix, tail = m.groups()
         base = Decimal(whole.replace(",", "") + ("." + frac if frac else ""))
         scale = SCALE.get(suffix.lower(), 0) if suffix else 0
@@ -137,7 +188,7 @@ def worth_checking(tok):
     return True
 
 
-def known_values(*docs):
+def known_values(*docs, cc=None):
     vals = set()
 
     def walk(x):
@@ -148,7 +199,7 @@ def known_values(*docs):
         elif isinstance(x, str):
             if DATE_RE.match(x):
                 return
-            for _, _, base, _, scale in tokens(x):
+            for _, _, base, _, scale in tokens(x, cc):
                 vals.add(base.scaleb(scale))
         elif isinstance(x, dict):
             for k, v in x.items():
@@ -234,6 +285,7 @@ def build_slides(plan):
     st = plan.get("startup") or {}
     fo = plan.get("founder") or {}
     n = plan.get("numbers") or {}
+    cc = n.get("country") or None
     sec = section_map(plan)
     name = st.get("name") or "Your startup"
     ue, fin, mk = n.get("unit_economics"), n.get("financials"), n.get("market")
@@ -244,7 +296,7 @@ def build_slides(plan):
 
     meta = []
     if raise_amt:
-        meta.append("Raising a %s %s" % (short_money(raise_amt), stage))
+        meta.append("Raising a %s %s" % (short_money(raise_amt, cc=cc), stage))
     if n.get("instrument"):
         meta.append(n["instrument"])
     who = " · ".join(x for x in (fo.get("name"), fo.get("email")) if x)
@@ -281,9 +333,9 @@ def build_slides(plan):
     foot = ""
     if mk and None not in (mk.get("tam"), mk.get("sam"), mk.get("som")):
         blocks.append({"type": "market", "items": [
-            {"tag": "TAM", "value": short_money(mk["tam"]), "label": "the whole market"},
-            {"tag": "SAM", "value": short_money(mk["sam"]), "label": "what we can serve"},
-            {"tag": "SOM", "value": short_money(mk["som"]), "label": "what we can win"}]})
+            {"tag": "TAM", "value": short_money(mk["tam"], cc=cc), "label": "the whole market"},
+            {"tag": "SAM", "value": short_money(mk["sam"], cc=cc), "label": "what we can serve"},
+            {"tag": "SOM", "value": short_money(mk["som"], cc=cc), "label": "what we can win"}]})
         srcs = []
         for it in mk.get("inputs") or []:
             s = str(it.get("source") or "")
@@ -313,9 +365,9 @@ def build_slides(plan):
     blocks = [{"type": "lead", "text": sec["business_model"]["pitch"]}]
     if ue:
         u = ue.get("unit") or "order"
-        tiles = [{"value": money(ue["price"]), "label": "a %s" % u},
-                 {"value": money(ue["revenue_per_order"], 2), "label": "we keep (%s)" % pct(ue["take_rate_pct"])},
-                 {"value": money(ue["contribution_per_order"], 2), "label": "contribution a %s" % u}]
+        tiles = [{"value": money(ue["price"], cc=cc), "label": "a %s" % u},
+                 {"value": money(ue["revenue_per_order"], 2, cc=cc), "label": "we keep (%s)" % pct(ue["take_rate_pct"])},
+                 {"value": money(ue["contribution_per_order"], 2, cc=cc), "label": "contribution a %s" % u}]
         if ue.get("ltv_cac") is not None:
             tiles.append({"value": "%sx" % trim(rnd(ue["ltv_cac"], 2)), "label": "LTV:CAC"})
         if ue.get("cac_payback_months") is not None:
@@ -338,14 +390,14 @@ def build_slides(plan):
     foot = ""
     if fin and fin.get("revenue_y1") is not None:
         blocks.append({"type": "bars", "items": [
-            {"label": "Year %d" % y, "value": D(fin["revenue_y%d" % y]), "text": short_money(fin["revenue_y%d" % y])}
+            {"label": "Year %d" % y, "value": D(fin["revenue_y%d" % y]), "text": short_money(fin["revenue_y%d" % y], cc=cc)}
             for y in (1, 2, 3)], "caption": "Revenue"})
         side = []
         if fin.get("breakeven_month"):
             side.append({"value": "Month %d" % fin["breakeven_month"],
                          "label": "breakeven (%s)" % month_name(fin.get("breakeven_date"))})
         if fin.get("peak_burn"):
-            side.append({"value": short_money(fin["peak_burn"]), "label": "peak monthly burn"})
+            side.append({"value": short_money(fin["peak_burn"], cc=cc), "label": "peak monthly burn"})
         if fin.get("cash_out_month"):
             side.append({"value": "%d months" % fin["runway_months"], "label": "of runway"})
         blocks.append({"type": "side", "items": side})
@@ -356,14 +408,14 @@ def build_slides(plan):
     blocks = [{"type": "lead", "text": sec["use_of_funds"]["pitch"]}]
     funds = n.get("use_of_funds") or {}
     shares = n.get("use_of_funds_pct") or {}
-    said = raise_amt and short_money(raise_amt) in sec["use_of_funds"]["pitch"]
-    meta = " · ".join(x for x in ("" if (said or not raise_amt) else "%s %s" % (short_money(raise_amt), stage),
+    said = raise_amt and short_money(raise_amt, cc=cc) in sec["use_of_funds"]["pitch"]
+    meta = " · ".join(x for x in ("" if (said or not raise_amt) else "%s %s" % (short_money(raise_amt, cc=cc), stage),
                                   (n.get("instrument") or "")) if x)
     if meta:
         blocks.append({"type": "meta", "text": meta[:1].upper() + meta[1:]})
     if funds:
         blocks.append({"type": "funds", "items": [
-            {"label": k, "value": D(v), "text": "%s · %s" % (short_money(v), pct(shares[k]) if k in shares else "")}
+            {"label": k, "value": D(v), "text": "%s · %s" % (short_money(v, cc=cc), pct(shares[k]) if k in shares else "")}
             for k, v in funds.items()]})
     S.append({"key": "ask", "title": "The ask", "blocks": blocks, "foot": ""})
     for i, s in enumerate(S, start=1):
@@ -408,7 +460,8 @@ def lint(plan, slides, files):
     """Problems, one string each. files = the other skills' docs that exist in seed/."""
     issues = []
     n = plan.get("numbers") or {}
-    known = known_values(n, plan.get("startup") or {}, *[d for d in files.values() if d is not None])
+    cc = n.get("country") or None
+    known = known_values(n, plan.get("startup") or {}, *[d for d in files.values() if d is not None], cc=cc)
     if [s["key"] for s in slides] != ORDER:
         issues.append("The slides are not in the standard order.")
     for s in slides:
@@ -431,7 +484,7 @@ def lint(plan, slides, files):
                     where, len(b["items"]), MAX_POINTS))
         bad = []
         for t in texts + ([s["foot"]] if s.get("foot") else []):
-            for tok in tokens(t):
+            for tok in tokens(t, cc):
                 if worth_checking(tok) and not matches(tok, known) and tok[0] not in bad:
                     bad.append(tok[0])
         if bad:
@@ -448,7 +501,7 @@ def lint(plan, slides, files):
     if funds and n.get("raise"):
         total = sum((D(v) for v in funds.values()), Decimal(0))
         if total != D(n["raise"]):
-            issues.append("The ask: the use of funds adds up to %s, not the %s raise." % (money(total), money(n["raise"])))
+            issues.append("The ask: the use of funds adds up to %s, not the %s raise." % (money(total, cc=cc), money(n["raise"], cc=cc)))
     elif not n.get("raise"):
         issues.append("The ask has no raise: set startup.raise in seed/config.json, then plan.py build.")
     model = files.get("model.json")

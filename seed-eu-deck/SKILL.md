@@ -78,6 +78,9 @@ Without JavaScript the slides simply stack. Print > Save as PDF gives one
   8,520,000,000, $2.23 for 2.225) is in plan.json's numbers, model.json,
   market.json, competitors.json or config.json. Years and counts of 10 or
   less are not checked.
+- **The country sets the currency**: the deck reads `numbers.country` from plan.json
+  and shows every amount in that pack's currency and format (£1.5M, 1.500.000 €).
+  The lint reads amounts in the same format. No country: dollars, as before.
 - **Nothing missing**: no empty slide, no market, competition, business
   model, financials or ask slide without its data, no team, no stale plan.
 
