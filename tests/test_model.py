@@ -302,14 +302,17 @@ class SkillDoc(unittest.TestCase):
         self.assertIn("${CLAUDE_SKILL_DIR}", text)
         self.assertIn("## Example: the reel", text)
         low = " ".join(text.lower().split())
-        for must in ("not investment advice", "/seed-eu-plan", "/seed-eu-deck", "$467,400", "month 29", "$82,801",
-                     "4.24x", "$252,553", "use of funds", "## steps"):
+        for must in ("not investment advice", "/seed-eu-plan", "/seed-eu-deck", "467.400 \u20ac", "month 29", "82.801 \u20ac",
+                     "4.24x", "252.553 \u20ac", "use of funds", "## steps"):
             self.assertIn(must, low)
         self.assertNotIn("\u2014", text)
         # the example block is the tool's real output
-        out = "\n".join(model.describe(model.run_model(read(EXAMPLE))))
-        block = text.split("```\nLeashly: 36-month model", 1)[1].split("```", 1)[0]
-        for line in ("Leashly: 36-month model" + block).strip("\n").splitlines():
+        # the reel is Lumeo Labs (fictional) in Italy: the example with country it, as model init writes it
+        doc = {k: v for k, v in read(EXAMPLE).items() if k != "currency"}
+        doc.update(company="Lumeo Labs", country="it")
+        out = "\n".join(model.describe(model.run_model(doc)))
+        block = text.split("```\nLumeo Labs: 36-month model", 1)[1].split("```", 1)[0]
+        for line in ("Lumeo Labs: 36-month model" + block).strip("\n").splitlines():
             self.assertIn(line, out)
 
 

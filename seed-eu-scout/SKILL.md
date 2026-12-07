@@ -114,7 +114,7 @@ Rover's fee share is 31.1% against Wag!'s 24.7%, a 6.4 point gap.
 Wag!'s cancellation share is 25.0% against Rover's 12.3%, a 12.7 point gap.
 The pricing note comes from Rover's own help center: Rover keeps 20% of
 each sitter booking and adds a service fee for owners at checkout. That is
-Leashly's story: flat $25 walks with no surprise fees, and a backup walker
+Leashly's story: flat walks at 25 dollars with no surprise fees, and a backup walker
 on every walk.
 
 ## Rules

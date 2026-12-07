@@ -56,9 +56,9 @@ Other flags: `--dir PATH` (default `./seed`), `--assumptions PATH`, `--json`,
 
 | field | what it means |
 | --- | --- |
-| `price` | what a customer pays for one unit (a $25 walk) |
+| `price` | what a customer pays for one unit (25 for a walk) |
 | `take_rate_pct` | the share of that price you keep (15 means 15%) |
-| `cost_per_order` | what one unit costs you: `pct_of_price` and/or `fixed`, like card fees (2.9% + $0.30) |
+| `cost_per_order` | what one unit costs you: `pct_of_price` and/or `fixed`, like card fees (2.9% + 0.30) |
 | `customers` | `starting`, `new_month_1`, `new_growth_pct` (one monthly rate a year), `churn_monthly_pct`, `orders_per_customer_month` |
 | `cac` | what it costs to win one new customer; marketing = new customers x CAC |
 | `payroll`, `payroll_overhead_pct` | each role's monthly pay and start month; overhead covers payroll taxes and benefits |
@@ -77,10 +77,10 @@ gross profit minus opex. Cash = last month's cash + net (+ the raise when it
 lands). Customers and orders round half up to whole numbers; money is exact
 to the cent.
 
-- **Breakeven month**: the first month with net at or above $0 that every
+- **Breakeven month**: the first month with net at or above 0 that every
   later month keeps. A single good month does not count.
 - **Peak burn**: the biggest monthly loss, and the month it happens.
-- **Runway**: the months the cash covers before it first goes below $0. If
+- **Runway**: the months the cash covers before it first goes below 0. If
   it never does in 36 months, the summary says the cash lasts all 36.
 - **Unit economics**: revenue per order = price x take rate. Contribution
   per order = that minus the costs of one order. CAC payback = CAC /
@@ -110,36 +110,37 @@ to the cent.
 
 ## Example: the reel
 
-Leashly (fictional): $25 flat walks, a 15% take rate, card processing 2.9% +
-$0.30 and a $0.50 backup-walker standby fee per walk, 210 pilot owners, 150
-new owners in month 1 growing 10% a month in year 1, 7% monthly churn, 8
-walks per owner a month, a $60 CAC, a $1.5M seed landing in month 1 (Jan
-2027). `model.py run`:
+Lumeo Labs (fictional, Italy): 25 euro flat walks, a 15% take rate, card
+processing 2.9% + 0.30 and a 0.50 backup-walker standby fee per walk, 210 pilot
+owners, 150 new owners in month 1 growing 10% a month in year 1, 7% monthly
+churn, 8 walks per owner a month, a 60 CAC, a 1,500,000 seed landing in month 1
+(Jan 2027). `model.py run`:
 
 ```
-Leashly: 36-month model, Jan 2027 to Dec 2029 (USD)
+Lumeo Labs: 36-month model, Jan 2027 to Dec 2029 (EUR)
                              Year 1         Year 2         Year 3
   Walks                     124,640        423,104        798,272
-  GMV                    $3,116,000    $10,577,600    $19,956,800
-  Revenue                  $467,400     $1,586,640     $2,993,520
-  Gross profit             $277,324       $941,406     $1,776,155
-  Opex                     $957,800     $1,467,120     $1,679,880
-  Net                     -$680,476      -$525,714        $96,275
-  Cash at year end         $819,524       $293,810       $390,086
+  GMV                   3.116.000 €   10.577.600 €   19.956.800 €
+  Revenue                 467.400 €    1.586.640 €    2.993.520 €
+  Gross profit            277.324 €      941.406 €    1.776.155 €
+  Opex                    957.800 €    1.467.120 €    1.679.880 €
+  Net                    -680.476 €     -525.714 €       96.275 €
+  Cash at year end        819.524 €      293.810 €      390.086 €
   Customers (end)             2,490          6,200          9,999
 
-  Per walk           price $25.00, you keep $3.75 (15%), costs $1.53, contribution $2.23
-  Per customer       LTV $254.29 on a $60.00 CAC: LTV:CAC 4.24x, CAC paid back in 3.37 months
+  Per walk           price 25,00 €, you keep 3,75 € (15%), costs 1,53 €, contribution 2,23 €
+  Per customer       LTV 254,29 € on a 60,00 € CAC: LTV:CAC 4.24x, CAC paid back in 3.37 months
   Breakeven          month 29 (May 2029), and every month after it
-  Peak burn          $82,801 in month 5 (May 2027)
-  Runway             the cash lasts all 36 months (low point $252,553 in month 28)
-  Use of funds       adds up to the $1,500,000 raise
+  Peak burn          82.801 € in month 5 (May 2027)
+  Runway             the cash lasts all 36 months (low point 252.553 € in month 28)
+  Use of funds       adds up to the 1.500.000 € raise
+Projections from your own assumptions: a plan, not a forecast. Not investment advice.
 ```
 
-Peak burn lands in month 5 because the second city's $25,000 launch cost
-hits that month. The use of funds: product and engineering $600,000 (40%),
-city launches $450,000 (30%), marketing $300,000 (20%), operations and
-insurance $150,000 (10%).
+Peak burn lands in month 5 because the second city's 25,000 launch cost
+hits that month. The use of funds: product and engineering 600,000 (40%),
+city launches 450,000 (30%), marketing 300,000 (20%), operations and
+insurance 150,000 (10%).
 
 ## Rules
 

@@ -30,7 +30,7 @@ labelled as guesses so nobody mistakes them for facts.
 python3 "${CLAUDE_SKILL_DIR}/market.py" top-down --population 71M --population-name "US homes with a dog" \
     --population-source "APPA 2026 State of the Industry report (americanpetproducts.org)" \
     --share 10% --share-source "assumption: about 1 in 10 dog homes pays for walks; check with a survey" \
-    --spend 2400 --spend-source "assumption: 8 walks a month at the \$25 price" --write
+    --spend 2400 --spend-source "assumption: 8 walks a month at the 25 price" --write
 python3 "${CLAUDE_SKILL_DIR}/market.py" bottom-up --customers 400K --customers-source "..." \
     --frequency 96 --frequency-source "..." --price 25 --price-source "..." --unit walk --write
 python3 "${CLAUDE_SKILL_DIR}/market.py" som --share 2.5% --years 3 --reason "who switches, and why" --write
@@ -91,24 +91,23 @@ suffix (`£17.04B`); for it, de and fr the whole amount is written. Without `--c
 
 ## Example: the reel
 
-Leashly (made up) is a US dog-walking app at $25 a walk. The real numbers
-are APPA's: 71 million US homes (53%) have a dog, and Americans spent $158
-billion on pets in 2025 (APPA 2026 State of the Industry report). The rest
-are Leashly's assumptions, labelled as such:
+Lumeo Labs (fictional, Italy) is a dog-walking app at 25 euro a walk. Every
+input is an assumption, each with an `example.com` placeholder as its source:
+replace them with real, checked sources. `market.py show` prints:
 
 ```
-Market size (USD a year), top-down TAM, bottom-up SAM, SOM 2.5% of SAM in 3 years
-  TAM  $17.04B    71,000,000 US homes with a dog x 10% x $2,400 = $17,040,000,000
-  SAM  $960M      400,000 paying dog homes in the 3 launch cities x 96 walks a year x $25 = $960,000,000
-  SOM  $24M       2.5% of SAM $960,000,000 = $24,000,000
-  Fact: US pet industry spend, 2025 = $158B (APPA 2026 State of the Industry report (americanpetproducts.org))
-  Fact: Share of US homes with a dog = 53% of US homes (APPA 2026 State of the Industry report (americanpetproducts.org))
+Market size (EUR a year), top-down TAM, bottom-up SAM, SOM 5% of SAM in 3 years
+  TAM  6.000.000.000 € 20,000,000 people x 25% x 1.200 € = 6.000.000.000 €
+  SAM  1.300.000.000 € 1,000,000 customers you can reach x 52 walks a year x 25 € = 1.300.000.000 €
+  SOM  65.000.000 € 5% of SAM 1.300.000.000 € = 65.000.000 €
+  Why the SOM: Owners who book walkers by phone switch because Lumeo confirms in one tap; we reach them through vets.
+Estimates from your inputs, not a forecast. Not investment advice.
 ```
 
-The 10% share, the $2,400 a year (8 walks a month at $25) and the 400,000
-launch-city homes are assumptions to replace with real data. The SOM's
-reason: owners leaving Rover over fees and Wag! over cancellations switch to
-flat $25 walks with a backup walker, 10,000 of the 400,000 homes by year 3.
+The 25% share, the 1.200 euro a year and the 1,000,000 reachable customers
+are assumptions to replace with real data. The SOM's reason: owners who book
+walkers by phone switch because Lumeo confirms in one tap, and the company
+reaches them through vets.
 
 ## What it never does
 

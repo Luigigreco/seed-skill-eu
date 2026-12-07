@@ -333,7 +333,7 @@ class SkillDoc(unittest.TestCase):
         self.assertIn("## Example: the reel", text)
         low = " ".join(text.lower().split())
         for must in ("not investment advice", "/seed-eu-deck", "/seed-eu-model", "/seed-eu-market", "/seed-eu-scout",
-                     "investors decide", "106 of 341", "81 of 324", "515,771", "$158b", "$8.5b", "$2.23", "4.24x",
+                     "investors decide", "9 of 24", "8 of 20", "204,118", "6,000,000,000", "2,23 \u20ac", "4.24x",
                      "month 29", "config.example.json"):
             self.assertIn(must, low)
         self.assertNotIn("\u2014", text)

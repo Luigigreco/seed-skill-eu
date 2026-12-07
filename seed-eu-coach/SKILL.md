@@ -89,23 +89,24 @@ zone (for example `Europe/Rome`) with the EU summer time rule. With no country t
 
 ## Example: the reel
 
-Leashly (made up) has a call with Maya Chen (fictional) of Northlight
-Ventures on Thursday, November 5, 2026 at 10:00 AM ET. `coach.py drill
---customers owners --provider walker` opens with:
+Lumeo Labs (fictional, Italy) has a call booked with Clara Example (fictional)
+of Alder Seed Partners. `coach.py drill --n 6` opens with:
 
 ```
- 1. [market] Your SOM is 2.5% of a $960M SAM in 3 years. What gets you the first 1,000 customers?
- 2. [competition] Rover has 515,771 ratings. Why will owners switch?
- 3. [unit economics] What does your 15% take rate leave after walker pay?
-    Your numbers: Per walk: $25 price, you keep $3.75, $2.23 after costs.
+Pitch drill: 6 questions, 6 tailored to your numbers
+ 1. [market] Your SOM is 5% of a 1.300.000.000 € SAM in 3 years. What gets you the first 1,000 customers?
+ 2. [competition] Muttmile has 204,118 ratings. Why will users switch?
+ 3. [unit economics] What does your 15% take rate leave after costs?
+    Your numbers: Per walk: 25 € price, you keep 3,75 €, 2,23 € after costs.
 ```
 
-The answer "15% flat, no owner fee. We keep $3.75 of every $25 walk and
-$2.23 after card fees and the backup walker. Rover keeps 20% of sitter
-bookings and adds an owner fee." grades 100/100: 32 words, about 13
-seconds. `coach.py agenda --investor maya-chen` opens with her personal line,
-puts Rover's 106 of 341 and Wag!'s 81 of 324 in minutes 2 to 5, and ends on
-the $1.5M post-money SAFE and a date for the next meeting.
+The answer "15% flat, no owner fee. We keep 3,75 euro of every 25 euro walk and
+2,23 euro after card fees and the backup walker. Muttmile keeps 25% of sitter
+bookings and adds an owner fee." (`coach.py grade --question ue-take`) grades
+100/100: 35 words, about 14 seconds. `coach.py agenda --investor clara-example`
+opens with her personal line, puts Muttmile's 9 of 24 and Pawpost's 8 of 20 in
+minutes 2 to 5, and ends on the 1.500.000 € priced equity and a date for the
+next meeting.
 
 ## What it never does
 

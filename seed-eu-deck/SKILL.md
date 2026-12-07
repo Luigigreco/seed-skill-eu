@@ -74,8 +74,8 @@ Without JavaScript the slides simply stack. Print > Save as PDF gives one
   page number do not count.
 - **One idea a slide**: a lead of at most 2 sentences and at most 3 points.
 - **The ask adds up**: the use of funds equals the raise.
-- **Every number traces**: each number shown (rounded is fine: $8.5B for
-  8,520,000,000, $2.23 for 2.225) is in plan.json's numbers, model.json,
+- **Every number traces**: each number shown (rounded is fine: 8.5B for
+  8,520,000,000, 2.23 for 2.225) is in plan.json's numbers, model.json,
   market.json, competitors.json or config.json. Years and counts of 10 or
   less are not checked.
 - **The country sets the currency**: the deck reads `numbers.country` from plan.json
@@ -102,25 +102,30 @@ Without JavaScript the slides simply stack. Print > Save as PDF gives one
 
 ## Example: the reel
 
-Leashly (fictional), from the reel's plan. `deck.py outline` gives:
+Lumeo Labs (fictional, Italy), from the reel's plan. `deck.py outline` and `deck.py lint` give:
 
 ```
- 1. Leashly          12 words  Dog walks without the surprise fees. | Raising a $1.5M seed · post-money SAFE
- 2. The problem      29 words  Owners pay fees on top of fees. Walkers cancel last minute. | 106 of 341 | ...
- 4. The market       28 words  $158B US pet spend (2025). 71M US homes have a dog. | TAM | $8.5B | ...
- 5. Competition      33 words  Rover: fees. Wag!: cancellations. | Rover | 4.9★ · 515,771 ratings | ...
- 6. Business model   23 words  15% take rate. No owner fee. | $25 | a walk | $3.75 | we keep (15%) | ...
- 9. Financials       27 words  Breakeven in month 29 on the seed alone. | Revenue | Year 1 | $467K | ...
-10. The ask          28 words  $1.5M seed to launch in 3 cities. | Post-money SAFE | Product and engineering | ...
+Lumeo Labs: pitch deck outline (10 slides)
+ 1. Lumeo Labs       12 words  Dog walks that never get cancelled | Raising a 1.500.000 € seed · priced equity
+ 2. The problem      25 words  Walks get cancelled at the last minute. | 9 of 24 | recent 1-2★ Muttmile reviews mention fees | 8 of 20 | recent 1-2★ Pawpost reviews mention cancellations
+ 3. The solution      6 words  A backup walker on every walk.
+ 4. The market       23 words  Urban owners buy walks every week. | TAM | 6.000.000.000 € | the whole market | SAM | 1.300.000.000 € | what we can serve | SOM | 65.000.000 € | what we can win
+ 5. Competition      34 words  Rivals lose owners on fees and cancellations. | Muttmile | 4.9★ · 204,118 ratings | Weak point | Fees and pricing | Pawpost | 4.8★ · 31,007 ratings | Weak point | Cancellations and no-shows | Lumeo Labs | One-tap dog walks with a backup walker.
+ 6. Business model   23 words  A take rate on every walk. | 25 € | a walk | 3,75 € | we keep (15%) | 2,23 € | contribution a walk | 4.24x | LTV:CAC | 3.37 mo | CAC payback
+ 7. Go to market      7 words  Vets and dog parks, city by city.
+ 8. Team              3 words  Ada Example | Founder
+ 9. Financials       24 words  Thirty-six months from stated assumptions. | Revenue | Year 1 | 467.400 € | Year 2 | 1.586.640 € | Year 3 | 2.993.520 € | Month 29 | breakeven (May 2029) | 82.801 € | peak monthly burn
+10. The ask          27 words  Product, cities, marketing, operations. | 1.500.000 € seed · priced equity | Product and engineering | 600.000 € · 40% | City launches (3 cities) | 450.000 € · 30% | Marketing | 300.000 € · 20% | Operations and insurance | 150.000 € · 10%
+Lint: clean. 10 slides, the most words on one is 34.
 ```
 
-The problem slide shows Rover's 106 of 341 and Wag!'s 81 of 324; the market
-slide TAM $8.5B, SAM $228M, SOM $22.8M; the business model $25 a walk, $3.75
-kept, $2.23 contribution, 4.24x LTV:CAC, 3.37 months payback; the financials
-$467K, $1.59M and $2.99M of revenue with breakeven in month 29 (May 2029) and
-an $82.8K peak monthly burn; the ask $600K (40%) product and engineering,
-$450K (30%) city launches, $300K (20%) marketing, $150K (10%) operations and
-insurance. The lint is clean: the longest slide has 33 words.
+The problem slide shows Muttmile's 9 of 24 and Pawpost's 8 of 20; the market
+slide TAM 6,000,000,000, SAM 1,300,000,000, SOM 65,000,000; the business model 25 a walk, 3.75
+kept, 2.23 contribution, 4.24x LTV:CAC, 3.37 months payback; the financials
+467,400, 1,586,640 and 2,993,520 of revenue with breakeven in month 29 (May 2029) and
+an 82,801 peak monthly burn; the ask 600,000 (40%) product and engineering,
+450,000 (30%) city launches, 300,000 (20%) marketing, 150,000 (10%) operations and
+insurance. The longest slide has 34 words.
 
 ## Rules
 

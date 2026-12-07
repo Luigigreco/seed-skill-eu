@@ -24,7 +24,7 @@ out the nine sections every investor expects, and, once Claude and the
 founder have written them, stitches in the numbers the other skills found:
 the market size, the competitors' weak points, the model's revenue, breakeven
 and runway. It works out the unit economics itself and checks the whole thing
-for holes: an empty section, a raise that is $1.5M in one file and $1.2M in
+for holes: an empty section, a raise that is 1.5M in one file and 1.2M in
 another, a use of funds that does not add up, a market share bigger than the
 market. A plan is a way to think clearly, not a promise of funding: the pack
 does the work, investors decide.
@@ -80,7 +80,7 @@ Computed from the model's assumptions, exactly, and shown in the plan:
   to the raise; a SOM above the SAM or a SAM above the TAM; year 3 GMV above
   the SOM (the model sells more than the market you said you could win); a
   model.json that no longer matches its own assumptions; a contribution at
-  or below $0.
+  or below 0.
 - **Notes (worth a look):** a number in a section's text that is in none of
   the files (years and counts of 10 or less are skipped); LTV:CAC under 3x;
   CAC payback over 12 months; cash that runs out inside 36 months; no
@@ -108,27 +108,27 @@ Computed from the model's assumptions, exactly, and shown in the plan:
 
 ## Example: the reel
 
-Leashly (fictional): "A dog-walking app with flat prices and a backup walker
-on every walk", raising a $1.5M seed on a post-money SAFE to launch in 3
-cities. `plan.py build` reads the reel's competitor numbers (Rover 4.9 stars
-and 515,771 ratings, 106 of 341 recent 1 and 2 star reviews mention fees;
-Wag! 4.8 stars and 67,447 ratings, 81 of 324 mention cancellations), the
-market (71M US homes with a dog, $158B US pet spend in 2025, a top-down
-TAM of $8.5B, SAM $228M, SOM $22.8M) and the model:
+Lumeo Labs (fictional, Italy): a dog-walking app with a backup walker on
+every walk, raising a 1,500,000 seed on priced equity to launch in 3 cities.
+`plan.py build` reads the reel's competitor numbers (Muttmile 4.9 stars and
+204,118 ratings, 9 of 24 recent 1 and 2 star reviews mention fees; Pawpost 4.8
+stars and 31,007 ratings, 8 of 20 mention cancellations), the market (a
+top-down TAM of 6,000,000,000, a bottom-up SAM of 1,300,000,000, SOM
+65,000,000) and the model:
 
 ```
-Leashly: business plan, 9 of 9 sections written.
-  Per walk     price $25.00, take 15% = $3.75, contribution $2.23
+Lumeo Labs: business plan, 9 of 9 sections written.
+  Per walk     price 25,00 €, take 15% = 3,75 €, contribution 2,23 €
   LTV:CAC      4.24x, CAC payback 3.37 months
 Every check passed: no empty sections, and the numbers agree between files.
 Wrote seed/plan.md and seed/plan.json.
 Next: /seed-eu-deck turns plan.json into the 10-slide deck.
 ```
 
-The plan's key numbers: revenue $467,400 / $1,586,640 / $2,993,520 in years
-1 to 3, breakeven in month 29 (May 2029), peak burn $82,801 a month, and the
-cash lasts all 36 months (low point $252,553). Year 3 GMV ($19.96M) sits
-under the $22.8M SOM, so that check passes.
+The plan's key numbers: revenue 467,400 / 1,586,640 / 2,993,520 in years
+1 to 3, breakeven in month 29 (May 2029), peak burn 82,801 a month, and the
+cash lasts all 36 months (low point 252,553). Year 3 GMV (19,956,800) sits
+under the 65,000,000 SOM, so that check passes.
 
 ## Rules
 

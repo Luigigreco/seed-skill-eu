@@ -1,0 +1,90 @@
+{
+ "_about": "Fictional investors for task E2EB. Every name, firm, address and URL is invented (.example domains).",
+ "investors": [
+  {
+   "id": "clara-example",
+   "name": "Clara Example",
+   "firm": "Alder Seed Partners",
+   "role": "Partner",
+   "email": "clara@alder.example",
+   "email_source": "https://alder.example/team/clara-example",
+   "country": "it",
+   "stage": "seed",
+   "check_min": 250000,
+   "check_max": 1000000,
+   "sectors": [
+    "pet services",
+    "consumer marketplaces"
+   ],
+   "geo": "Europe",
+   "sources": [
+    "https://alder.example/team/clara-example"
+   ],
+   "personal_line": "Your fund backed two consumer services that launched city by city, which is how Lumeo grows."
+  },
+  {
+   "id": "jonas-muster",
+   "name": "Jonas Muster",
+   "firm": "Birch Early Capital",
+   "role": "Partner",
+   "email": "jonas@birch.example",
+   "email_source": "https://birch.example/team/jonas-muster",
+   "country": "de",
+   "stage": "seed",
+   "check_min": 100000,
+   "check_max": 500000,
+   "sectors": [
+    "pet services",
+    "consumer marketplaces"
+   ],
+   "geo": "Europe",
+   "sources": [
+    "https://birch.example/team/jonas-muster"
+   ],
+   "personal_line": "You wrote that local marketplaces win on trust before price, and trust is what a backup walker buys.",
+   "prior_consent": "2026-11-20"
+  },
+  {
+   "id": "lea-exemple",
+   "name": "Lea Exemple",
+   "firm": "Cedar Amorcage",
+   "role": "Partner",
+   "email": "lea@cedar.example",
+   "email_source": "https://cedar.example/team/lea-exemple",
+   "country": "fr",
+   "stage": "seed",
+   "check_min": 200000,
+   "check_max": 800000,
+   "sectors": [
+    "pet services",
+    "consumer marketplaces"
+   ],
+   "geo": "Europe",
+   "sources": [
+    "https://cedar.example/team/lea-exemple"
+   ],
+   "personal_line": "Your seed fund likes services with repeat weekly use, and dog walks are bought every week."
+  },
+  {
+   "id": "tom-sample",
+   "name": "Tom Sample",
+   "firm": "Dogwood Angels",
+   "role": "Partner",
+   "email": "tom@dogwood.example",
+   "email_source": "https://dogwood.example/team/tom-sample",
+   "country": "uk",
+   "stage": "seed",
+   "check_min": 50000,
+   "check_max": 250000,
+   "sectors": [
+    "pet services",
+    "consumer marketplaces"
+   ],
+   "geo": "Europe",
+   "sources": [
+    "https://dogwood.example/team/tom-sample"
+   ],
+   "personal_line": "You back first-time founders in pet care, and Lumeo is a pet-care service with a first-time team."
+  }
+ ]
+}

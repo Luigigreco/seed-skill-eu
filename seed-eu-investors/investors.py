@@ -60,6 +60,11 @@ import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), "seed-eu-core"))
+from eu_core.countries import load as load_country  # noqa: E402
+from eu_core.money import format_money  # noqa: E402
+
 EFTS = "https://efts.sec.gov/LATEST/search-index?%s"
 ARCHIVE = "https://www.sec.gov/Archives/edgar/data/%d/%s/%s"
 PAGE = 100            # efts returns 100 hits a page
@@ -73,7 +78,8 @@ FREEMAIL = ("gmail.com", "googlemail.com", "yahoo.com", "hotmail.com", "outlook.
 PRIVATE_COLUMNS = ("phone", "mobile", "cell", "telephone", "tel", "whatsapp", "address", "home_address",
                    "street", "home", "zip", "postcode")
 FIELDS = ("name", "firm", "role", "email", "stage", "check", "check_min", "check_max", "sectors", "geo",
-          "last_deal", "last_deal_date", "sources", "source", "warm_intro", "personal_line", "notes")
+          "last_deal", "last_deal_date", "sources", "source", "warm_intro", "personal_line", "notes",
+          "email_source", "country", "prior_consent", "consent_date")
 PHONE = re.compile(r"(?<![\d$])(?:\+\d{1,3}[\s.-]?)?(?:\(\d{2,4}\)[\s.-]?|\d{2,4}[\s.-])\d{3,4}[\s.-]\d{3,4}(?!\d)")
 EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 URL = re.compile(r"^https?://[^\s/]+\.[^\s]+$")
@@ -144,16 +150,21 @@ def money_range(text, what="--check"):
     return lo, hi
 
 
-def short_money(n):
+def short_money(n, cc=None):
+    """$1.5M, $75K. With a country: uk keeps the compact form with the pound sign; it, de and fr write
+    the whole amount in the pack's currency (same rules as seed-eu-plan and seed-eu-coach)."""
     if n is None:
         return "?"
+    if cc and cc != "uk":
+        return re.sub(r"[.,]00(?!\d)", "", format_money(int(n), cc), count=1)
+    sym = "\u00a3" if cc else "$"
     if n >= 10 ** 6:
         s = "%.2f" % (n / 1e6)
-        return "$" + s.rstrip("0").rstrip(".") + "M"
+        return sym + s.rstrip("0").rstrip(".") + "M"
     if n >= 1000:
         s = "%.1f" % (n / 1e3)
-        return "$" + s.rstrip("0").rstrip(".") + "K"
-    return "$%d" % n
+        return sym + s.rstrip("0").rstrip(".") + "K"
+    return "%s%d" % (sym, n)
 
 
 def full_money(n):
@@ -280,6 +291,18 @@ def load_book(sd):
     return {"created_by": "seed-eu-investors", "generated": None, "ask": None, "criteria": {}, "investors": []}
 
 
+def pack_country(cfg):
+    """startup.country from config.json, lower case, or None. A code with no pack is an error."""
+    cc = str(((cfg or {}).get("startup") or {}).get("country") or "").strip().lower()
+    if not cc:
+        return None
+    try:
+        load_country(cc)
+    except ValueError as e:
+        raise InvError("config.json startup.country: %s" % e)
+    return cc
+
+
 def load_config(sd):
     path = os.path.join(sd, "config.json")
     return read_json(path, "config") if os.path.isfile(path) else {}
@@ -361,6 +384,17 @@ def clean_row(raw, today, where="row"):
            "last_relevant_deal": last, "sources": sources, "warm_intro": truthy(raw.get("warm_intro")),
            "personal_line": str(raw.get("personal_line") or "").strip(),
            "notes": str(raw.get("notes") or "").strip(), "fit": None, "reasons": []}
+    es = str(raw.get("email_source") or "").strip()
+    if es:
+        inv["email_source"] = es
+    ctry = str(raw.get("country") or "").strip().lower()
+    if ctry:
+        if not re.match(r"^[a-z]{2}$", ctry):
+            raise InvError("%s: country must be a two-letter code like it or de, not %r" % (label, ctry), 1)
+        inv["country"] = ctry
+    for k in ("prior_consent", "consent_date"):
+        if str(raw.get(k) or "").strip():
+            inv[k] = str(raw[k]).strip()
     if not inv["personal_line"]:
         warnings.append("%s has no personal_line yet: /seed-eu-closer needs one before it drafts an email" % label)
     return inv, warnings
@@ -443,7 +477,7 @@ def recency_points(days):
     return (2 * num + RECENCY_DAYS) // (2 * RECENCY_DAYS)
 
 
-def score(inv, crit, ask, today):
+def score(inv, crit, ask, today, cc=None):
     """(fit, reasons) or (None, [why it was refused])."""
     for k in ("stage", "sectors", "geo", "sources"):       # a hand-edited file may hold "seed", not ["seed"]
         if isinstance(inv.get(k), str):
@@ -477,13 +511,13 @@ def score(inv, crit, ask, today):
 
     lo, hi = inv.get("check_min"), inv.get("check_max")
     cmin, cmax = crit["check"]["min"], crit["check"]["max"]
-    want = "%s-%s" % (short_money(cmin), short_money(cmax))
+    want = "%s-%s" % (short_money(cmin, cc), short_money(cmax, cc))
     if lo is None or hi is None:
         why.append("check size unknown (+0)")
     else:
-        theirs = short_money(lo) if lo == hi else "%s-%s" % (short_money(lo), short_money(hi))
+        theirs = short_money(lo, cc) if lo == hi else "%s-%s" % (short_money(lo, cc), short_money(hi, cc))
         if lo > ask:
-            why.append("their smallest check, %s, is bigger than your whole %s round (+0)" % (short_money(lo), short_money(ask)))
+            why.append("their smallest check, %s, is bigger than your whole %s round (+0)" % (short_money(lo, cc), short_money(ask, cc)))
         elif lo <= cmax and hi >= cmin:
             pts += WEIGHTS["check"]
             why.append("checks of %s fit the %s you want (+%d)" % (theirs, want, WEIGHTS["check"]))
@@ -517,10 +551,10 @@ def score(inv, crit, ask, today):
     return pts, why
 
 
-def rank_book(book, crit, ask, today):
+def rank_book(book, crit, ask, today, cc=None):
     ranked, refused = [], []
     for inv in book["investors"]:
-        fit, why = score(inv, crit, ask, today)
+        fit, why = score(inv, crit, ask, today, cc)
         inv["fit"], inv["reasons"] = fit, why
         (refused if fit is None else ranked).append(inv)
     ranked.sort(key=lambda x: (-x["fit"], x["name"].lower()))
@@ -532,12 +566,12 @@ def rank_book(book, crit, ask, today):
     return ranked, refused
 
 
-def print_table(rows, n=None):
+def print_table(rows, n=None, cc=None):
     print("  %3s  %-16s %-22s %-12s %-16s %s" % ("fit", "name", "firm", "check", "stage", "id"))
     for x in rows[:n] if n else rows:
         chk = "?" if x.get("check_min") is None else (
-            short_money(x["check_min"]) if x["check_min"] == x["check_max"] else
-            "%s-%s" % (short_money(x["check_min"]), short_money(x["check_max"])))
+            short_money(x["check_min"], cc) if x["check_min"] == x["check_max"] else
+            "%s-%s" % (short_money(x["check_min"], cc), short_money(x["check_max"], cc)))
         print("  %3s  %-16s %-22s %-12s %-16s %s" % (
             "-" if x.get("fit") is None else x["fit"], x["name"][:16], (x.get("firm") or "")[:22], chk,
             ", ".join(x.get("stage") or [])[:16], x["id"]))
@@ -910,7 +944,8 @@ def cmd_add(a):
     raw = {"name": a.name, "firm": a.firm, "role": a.role, "email": a.email, "stage": a.stage_list,
            "check": a.check, "sectors": a.sectors, "geo": a.geo, "last_deal": a.last_deal,
            "last_deal_date": a.last_deal_date, "sources": a.source or [], "warm_intro": a.warm_intro,
-           "personal_line": a.personal_line, "notes": a.notes}
+           "personal_line": a.personal_line, "notes": a.notes, "email_source": a.email_source,
+           "country": a.country, "prior_consent": a.prior_consent, "consent_date": a.consent_date}
     return save_rows(a, [("--name", dict((k, v) for k, v in raw.items() if v not in (None, "")))])
 
 
@@ -921,15 +956,17 @@ def cmd_rank(a):
         print("No investors in %s yet. Add them: investors.py import FILE.csv, or investors.py add." %
               os.path.join(sd, "investors.json"))
         return 1
-    crit, ask = criteria_of(a, book, load_config(sd))
-    ranked, refused = rank_book(book, crit, ask, today_of(a.today))
+    cfg = load_config(sd)
+    cc = pack_country(cfg)
+    crit, ask = criteria_of(a, book, cfg)
+    ranked, refused = rank_book(book, crit, ask, today_of(a.today), cc)
     if a.json:
         print(json.dumps(book, indent=2, ensure_ascii=False))
     else:
         print("Investor fit for a %s %s round in %s, sectors %s; checks of %s-%s wanted" % (
-            short_money(ask), crit["stage"], ", ".join(crit["geo"]), ", ".join(crit["sectors"]),
-            short_money(crit["check"]["min"]), short_money(crit["check"]["max"])))
-        print_table(ranked)
+            short_money(ask, cc), crit["stage"], ", ".join(crit["geo"]), ", ".join(crit["sectors"]),
+            short_money(crit["check"]["min"], cc), short_money(crit["check"]["max"], cc)))
+        print_table(ranked, cc=cc)
         for x in ranked[:a.reasons]:
             print("  %s (%d): %s" % (x["name"], x["fit"], "; ".join(x["reasons"])))
         for x in refused:
@@ -951,6 +988,7 @@ def cmd_show(a):
         print("No %s yet. Add investors: investors.py import FILE.csv" % path)
         return 1
     book = load_book(sd)
+    cc = pack_country(load_config(sd))
     if a.id:
         hit = [x for x in book["investors"] if x["id"] == a.id or x["name"].lower() == a.id.lower()]
         if not hit:
@@ -967,7 +1005,7 @@ def cmd_show(a):
         print("  email     %s" % (x.get("email") or "none yet"))
         print("  stage     %s" % ", ".join(x.get("stage") or []))
         print("  checks    %s" % ("?" if x.get("check_min") is None else
-                                  "%s-%s" % (short_money(x["check_min"]), short_money(x["check_max"]))))
+                                  "%s-%s" % (short_money(x["check_min"], cc), short_money(x["check_max"], cc))))
         print("  sectors   %s" % ", ".join(x.get("sectors") or []))
         print("  geo       %s" % ", ".join(x.get("geo") or []))
         d = x.get("last_relevant_deal")
@@ -981,7 +1019,7 @@ def cmd_show(a):
         print(json.dumps(book, indent=2, ensure_ascii=False))
         return 0
     print("%d investors in %s (ranked %s)" % (len(book["investors"]), path, book.get("generated") or "never"))
-    print_table(book["investors"], a.top)
+    print_table(book["investors"], a.top, cc)
     return 0
 
 
@@ -1033,6 +1071,10 @@ def main(argv=None):
     p.add_argument("--warm-intro", action="store_true")
     p.add_argument("--personal-line", help="the first line of the email, from your research")
     p.add_argument("--notes")
+    p.add_argument("--email-source", help="the public page that shows the address (https://...)")
+    p.add_argument("--country", help="the investor's country, two letters (it, de, fr, uk)")
+    p.add_argument("--prior-consent", help="date the investor agreed to be written to (YYYY-MM-DD)")
+    p.add_argument("--consent-date", help="date of the consent record (YYYY-MM-DD)")
     common(p)
     p = sub.add_parser("rank", help="fit 0-100 with reasons")
     p.add_argument("--stage")

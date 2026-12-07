@@ -248,12 +248,15 @@ class SkillDoc(unittest.TestCase):
         self.assertIn("## Example: the reel", text)
         low = " ".join(text.lower().split())
         for must in ("not investment advice", "yes", "opt-out", "not now", "/seed-eu-closer", "{first_name}",
-                     "$177,800", "$18,100", "9.8 months", "sep 2027", "never send", "lowlights"):
+                     "177.800 \u20ac", "18.100 \u20ac", "9.8 months", "sep 2027", "never send", "lowlights"):
             self.assertIn(must, low)
         self.assertNotIn("\u2014", text)
-        text_out, _ = upd.investor_update(read(LEASHLY), "2026-11", read(CONFIG))
-        for line in ("**TL;DR:** Revenue $6,600 (+23.9% MoM), walks completed 1,760 (+23.9%), active owners 210 "
-                     "(+22.8%). Runway 9.8 months.", "- Revenue: $6,600, up 23.9% from $5,325",
+        # the reel is Lumeo Labs (fictional) in Italy
+        cfg = read(CONFIG)
+        cfg["startup"].update(name="Lumeo Labs", country="it")
+        text_out, _ = upd.investor_update(read(LEASHLY), "2026-11", cfg)
+        for line in ("**TL;DR:** Revenue 6.600\u00a0\u20ac (+23.9% MoM), walks completed 1,760 (+23.9%), active owners 210 "
+                     "(+22.8%). Runway 9.8 months.", "- Revenue: 6.600\u00a0\u20ac, up 23.9% from 5.325\u00a0\u20ac",
                      "- Walker cancellations: 2.4%, down 0.4 pts from 2.8%"):
             self.assertIn(line, text)
             self.assertIn(line, text_out)
