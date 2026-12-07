@@ -4,6 +4,7 @@ like yours, from public sources, and ranks them by fit with the reasons and
 the links. Standard library only.
 
     python3 investors.py formd --q "pet care" --since 2025-01-01          # who in your space raised, how much, when
+    python3 investors.py leads --country it --q "pet care" --since 2025-01-01   # leads from the sources of a country
     python3 investors.py import investors.csv                              # rows Claude built from public research
     python3 investors.py add --name "Maya Chen" --firm "Northlight Ventures" --stage seed \\
         --check 250K-1M --sectors "pet care; consumer marketplaces" --geo US \\
@@ -34,6 +35,10 @@ company names and the filing's own text. SEC wants a User-Agent with your name a
 sec_user_agent in seed/config.json or SEC_USER_AGENT (or --ua). Without one it refuses. A pause
 between requests keeps far under SEC's 10 a second. --offline DIR reads efts-<from>.json and
 <adsh>.xml instead.
+
+Sources (leads): each adapter in invsrc/ covers some countries and returns leads {name, amount, currency,
+date, url, source}. Without --source, leads uses the adapters of --country (default startup.country in
+config.json, then us). SEC EDGAR is the adapter for us and runs only with --source edgar.
 
 Writes: import and add write seed/investors.json (that is their job); rank writes only with
 --write; formd writes seed/formd.json only with --write. --dir changes seed/.
@@ -798,6 +803,67 @@ def cmd_formd(a):
     return 0 if filings else 1
 
 
+def _live():
+    """A view of this module's globals, so the EDGAR adapter sees what formd sees (PAGE included)."""
+    g = globals()
+
+    class Live(object):
+        def __getattr__(self, k):
+            try:
+                return g[k]
+            except KeyError:
+                raise AttributeError(k)
+    return Live()
+
+
+def cmd_leads(a):
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    if script_dir not in sys.path:
+        sys.path.insert(0, script_dir)
+    import invsrc
+    from invsrc import edgar as edgar_adapter
+    edgar_adapter.bind(_live())
+    sd = seed_dir(a)
+    if a.source:
+        try:
+            chosen = [invsrc.get(a.source)]
+        except KeyError:
+            raise InvError("no source called %r; available: %s" % (a.source, ", ".join(invsrc.names())), 2)
+        cc = (a.country or "").strip().lower()
+    else:
+        cc = (a.country or str((load_config(sd).get("startup") or {}).get("country") or "us")).strip().lower()
+        found = invsrc.for_country(cc)
+        if not found:
+            raise InvError("no source for country %s yet; pass --country with another code, or --source NAME" % cc, 1)
+        chosen = [invsrc.get(n) for n in found]
+    today = today_of(a.today)
+    since = parse_date(a.since, "--since").isoformat()
+    until = parse_date(a.until, "--until").isoformat() if a.until else today.isoformat()
+    if until < since:
+        raise InvError("--until is before --since")
+    if a.max < 1 or a.max > 500:
+        raise InvError("--max is 1 to 500")
+    leads = []
+    for src in chosen:
+        for lead in src.fetch(a.q or "", since, until, offline=a.offline, ua=a.ua, dir=sd, max=a.max):
+            try:
+                leads.append(invsrc.validate_lead(lead))
+            except ValueError as e:
+                raise InvError("source %s returned a bad lead: %s" % (src.name, e))
+    if a.json:
+        print(json.dumps(leads, indent=2, ensure_ascii=False))
+    elif not leads:
+        print("No leads from %s for %r, %s to %s." % (", ".join(s.name for s in chosen), a.q, since, until))
+    else:
+        print("Leads for %r, %s to %s, from %s:" % (a.q, since, until, ", ".join(s.name for s in chosen)))
+        print("  %-10s %-30s %14s  %-6s %s" % ("date", "name", "amount", "source", "url"))
+        for x in leads:
+            print("  %-10s %-30s %14s  %-6s %s" % (
+                x["date"] or "?", x["name"][:30],
+                "?" if x["amount"] is None else "{:,} {}".format(x["amount"], x["currency"]), x["source"], x["url"]))
+    return 0 if leads else 1
+
+
 def save_rows(a, rows):
     today = today_of(a.today)
     sd = seed_dir(a)
@@ -930,6 +996,16 @@ def main(argv=None):
     p.add_argument("--offline", metavar="DIR", help="saved efts-<from>.json and <adsh>.xml files")
     p.add_argument("--write", action="store_true", help="save seed/formd.json")
     common(p)
+    p = sub.add_parser("leads", help="leads from the source adapters of a country (SEC EDGAR only with --source edgar)")
+    p.add_argument("--source", help="one adapter by name (default: all those that cover --country)")
+    p.add_argument("--country", help="two-letter code (default: startup.country in config.json, then us)")
+    p.add_argument("--q", help="the words to search for")
+    p.add_argument("--since", required=True, help="YYYY-MM-DD")
+    p.add_argument("--until", help="YYYY-MM-DD (default today)")
+    p.add_argument("--max", type=int, default=40, help="leads to read per source, 1 to 500 (default 40)")
+    p.add_argument("--ua", help="SEC User-Agent, for --source edgar online")
+    p.add_argument("--offline", metavar="DIR", help="read saved files from DIR, never the network")
+    common(p)
     p = sub.add_parser("import", help="add investors from a CSV or JSON file")
     p.add_argument("file")
     common(p)
@@ -970,7 +1046,7 @@ def main(argv=None):
         ap.print_help()
         return 2
     try:
-        return {"formd": cmd_formd, "import": cmd_import, "add": cmd_add, "rank": cmd_rank,
+        return {"formd": cmd_formd, "leads": cmd_leads, "import": cmd_import, "add": cmd_add, "rank": cmd_rank,
                 "show": cmd_show}[a.cmd](a)
     except InvError as e:
         print("investors.py: %s" % e, file=sys.stderr)
