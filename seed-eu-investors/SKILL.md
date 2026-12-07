@@ -71,6 +71,11 @@ European country. The `formd` command is unchanged.
 The adapters `it-news` (EconomyUp) and `de-htgf` (High-Tech Gruenderfonds) read the RSS feeds of
 those sites. They are news, not registers: a lead is a headline that reports a round, and the amount is the one in the headline.
 
+The adapter `eu-startups` reads the EU-Startups feed. `leads` adds it to every European pack
+(it, de, fr, uk) and keeps only the items tagged Funding and `<Country>-Startups`. EIF and the
+European Innovation Council are public funders without an API: `sources_eu.py` lists them as a
+reference, and `leads` prints them after the table without fetching.
+
 The adapter `fr-news` reads the Maddyness feed (headlines such as "X lève 4,2 millions d'euros").
 The adapter `uk-ch` lists SH01 filings (return of allotment of shares) from Companies House for
 companies matching `--q`; a filing has no amount, so the amount is empty. It needs a free key in the
