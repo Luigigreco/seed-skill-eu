@@ -38,6 +38,8 @@ python3 "${CLAUDE_SKILL_DIR}/model.py" funds               # the use of funds ag
 python3 "${CLAUDE_SKILL_DIR}/model.py" csv                 # seed/model.csv for a spreadsheet
 ```
 
+`init` takes the country from `seed/config.json` (`startup.country`) and lets the country pack set the currency.
+
 Other flags: `--dir PATH` (default `./seed`), `--assumptions PATH`, `--json`,
 `csv --out -` to print the CSV.
 
