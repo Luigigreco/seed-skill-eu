@@ -16,7 +16,7 @@ connector, and only after the user said yes to that exact batch.
     python3 closer.py followup --due --today 2026-10-29
     python3 closer.py inbox --file replies.json --write
     python3 closer.py reply --id maya-chen --body-file answer.txt
-    python3 closer.py book --id maya-chen --start "2026-11-05 10:00" --tz America/New_York \\
+    python3 closer.py book --id maya-chen --start "2026-11-05 10:00" --tz Europe/Rome \\
         --link https://meet.google.com/abc-defg-hij
     python3 closer.py status
 
@@ -272,16 +272,36 @@ def sender_of(cfg):
             "address": " ".join(str(f.get("company_address") or "").split())}
 
 
-def money_short(v):
+# Display format only, not a rule of any country: the glyph printed before an amount.
+CURRENCY_SYMBOLS = {"EUR": "\u20ac", "GBP": "\u00a3", "USD": "$"}
+
+
+def money_short(v, currency="USD"):
     if v is None or v == "":
         return None
     if isinstance(v, str):
         return v.strip()
     x = float(v)
+    sym = CURRENCY_SYMBOLS.get(currency)
+    pre = sym if sym else "%s " % currency
     for unit, div in (("B", 1e9), ("M", 1e6), ("K", 1e3)):
         if abs(x) >= div:
-            return "$%s%s" % (("%.2f" % (x / div)).rstrip("0").rstrip("."), unit)
-    return "$%.0f" % x
+            return "%s%s%s" % (pre, ("%.2f" % (x / div)).rstrip("0").rstrip("."), unit)
+    return "%s%.0f" % (pre, x)
+
+
+def startup_currency(st):
+    """The pack's currency when startup.country is set, else startup.currency, else USD."""
+    cc = st.get("country")
+    if cc:
+        from eu_core import countries
+        try:
+            return countries.load(cc).currency
+        except ValueError:
+            raise CloserError("startup.country %r has no country pack (available: %s)"
+                              % (cc, ", ".join(countries.available()) or "none"))
+    cur = str(st.get("currency") or "").strip().upper()
+    return cur or "USD"
 
 
 def sentence_case(text):
@@ -301,7 +321,7 @@ def base_values(cfg, sender):
         raise CloserError("seed/config.json needs startup.name and startup.one_liner for the email")
     sig = "\n".join(x for x in (sender["name"], "%s, %s" % (sender["title"], name), sender["address"]) if x)
     return {"startup": name, "one_liner": one.rstrip("."), "one_liner_sentence": sentence_case(one),
-            "tagline": sentence_case(st.get("tagline") or one), "raise": money_short(st.get("raise")),
+            "tagline": sentence_case(st.get("tagline") or one), "raise": money_short(st.get("raise"), startup_currency(st)),
             "stage": str(st.get("stage") or "seed").strip(), "instrument": st.get("instrument") or None,
             "sector": st.get("sector") or None, "geography": st.get("geography") or None,
             "sender": sender["name"], "sender_first": sender["first"], "title": sender["title"],
@@ -864,13 +884,14 @@ def cmd_draft(a):
         legal.append(legal_entry(inv, addr, today))
         drafted.append((rec, subject, body))
     if not sender["address"]:
-        notes.append("founder.company_address is empty: anti-spam laws such as CAN-SPAM expect a postal address "
-                     "in commercial email, and it reads more trustworthy")
+        notes.append("founder.company_address is empty: a postal address in the signature makes the email "
+                     "more trustworthy")
     if drafted and not a.dry_run:
         for path, data in writes:
             write_bytes(path, data)
         save_pipe(a.dir, pipe, today)
         save_legal(a.dir, legal)
+    print("The legal-basis rules and register are not legal advice.")
     verb = "Would draft" if a.dry_run else "Drafted"
     print("%s %d intro%s from %s <%s>, %s. Nothing is sent." % (verb, len(drafted), "" if len(drafted) == 1 else "s",
                                                                 sender["name"], sender["email"], short_day(today)))
@@ -1884,7 +1905,18 @@ def cmd_book(a):
     if st not in CONVERSATION:
         raise CloserError("%s is %s: book a call only after they replied and agreed to a time (record the reply "
                           "with inbox --write or log first)" % (a.id, st))
-    start, zone, off, local = parse_start(a.start, a.tz)
+    tz = a.tz
+    if not tz:
+        cc = ((cfg or {}).get("startup") or {}).get("country")
+        if not cc:
+            raise CloserError("no time zone: pass --tz (like Europe/Rome) or set startup.country in "
+                              "seed/config.json to use the zone of its country pack")
+        from eu_core import countries
+        try:
+            tz = countries.load(cc).tz
+        except ValueError:
+            raise CloserError("startup.country %r has no country pack: pass --tz" % (cc,))
+    start, zone, off, local = parse_start(a.start, tz)
     if local.date() < today:
         raise CloserError("%s is in the past (today is %s)" % (a.start, today.isoformat()))
     if a.end:
@@ -2071,7 +2103,9 @@ def main(argv=None):
     p = base(sub.add_parser("book", help="write calls/<id>.ics, a calendar invite"))
     p.add_argument("--id", required=True)
     p.add_argument("--start", required=True, help="\"2026-11-05 10:00\" in --tz, or 2026-11-05T15:00Z")
-    p.add_argument("--tz", default="America/New_York")
+    p.add_argument("--tz", default=None,
+                   help="time zone of --start, like Europe/Rome; default: the zone of the country pack of "
+                        "startup.country")
     p.add_argument("--minutes", type=int, default=30)
     p.add_argument("--end", help="HH:MM, instead of --minutes")
     p.add_argument("--link")
