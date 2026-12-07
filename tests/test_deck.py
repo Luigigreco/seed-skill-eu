@@ -7,6 +7,7 @@ import io
 import json
 import os
 import re
+import sys
 import shutil
 import tempfile
 import unittest
@@ -295,12 +296,16 @@ class SkillDoc(unittest.TestCase):
         self.assertIn("## Example: the reel", text)
         low = " ".join(text.lower().split())
         for must in ("not investment advice", "investors decide", "/seed-eu-plan", "/seed-eu-coach", "/seed-eu-closer",
-                     "35 words", "one idea a slide", "16:9", "print", "arrow", "106 of 341", "$8.5b", "4.24x",
-                     "month 29", "$600k (40%)"):
+                     "35 words", "one idea a slide", "16:9", "print", "arrow", "9 of 24", "6.000.000.000 \u20ac", "4.24x",
+                     "month 29", "600.000 \u20ac \u00b7 40%"):
             self.assertIn(must, low)
         self.assertNotIn("\u2014", text)
         # the outline lines quoted in the example are the tool's real output
-        plan = read(os.path.join(LEASHLY, "plan.json"))
+        # the reel is Lumeo Labs (fictional) in Italy, built by the end-to-end chain of task E2EA
+        sys.path.insert(0, os.path.join(ROOT, "tests", "acceptance"))
+        import test_E2EA
+        _, files = test_E2EA.chain("it")
+        plan = json.loads(files["plan.json"])
         for s in deck.build_slides(plan):
             t = deck.body_texts(s)
             line = "%2d. %-16s %2d words  %s" % (s["n"], s["title"], deck.words(t), " | ".join(t))
