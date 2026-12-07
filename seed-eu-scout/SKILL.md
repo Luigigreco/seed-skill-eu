@@ -41,6 +41,7 @@ Other flags: `--pages 1..10` (50 reviews a page), `--stars 1` (one-star
 only), `--by count` (the most mentioned theme instead of the gap), `--rules
 FILE` (your own themes), `--country gb`, `--dir`, `--json`, `--today`,
 `--offline DIR` (saved responses, for testing).
+Without `--country`, the store is the country pack in `seed/config.json` (`startup.country`, `uk` becomes `gb`), else `us`.
 
 ## What it reads and writes
 

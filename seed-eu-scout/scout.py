@@ -55,6 +55,10 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), "seed-eu-core"))
+from eu_core.countries import load as load_country  # noqa: E402
+
 UA = "seed-skill/1.0 (+https://github.com/Jakeschincariol/seed-skill)"
 SEARCH = "https://itunes.apple.com/search?%s"
 LOOKUP = "https://itunes.apple.com/lookup?id=%s&country=%s"
@@ -516,8 +520,32 @@ def seed_dir(a):
     return a.dir or "seed"
 
 
+def store_country(cc):
+    """Country pack code -> App Store code (ISO 3166-1 alpha-2). Only the UK differs: uk -> gb."""
+    return "gb" if cc == "uk" else cc
+
+
+def resolve_country(arg, seed_dir):
+    """--country wins; else the pack in <seed_dir>/config.json startup.country; else us."""
+    if arg:
+        return arg.lower()
+    path = os.path.join(seed_dir, "config.json")
+    if not os.path.isfile(path):
+        return "us"
+    cfg = read_json(path, "config.json")
+    st = cfg.get("startup") if isinstance(cfg, dict) else None
+    cc = st.get("country") if isinstance(st, dict) else None
+    if not cc:
+        return "us"
+    try:
+        load_country(cc)
+    except ValueError as e:
+        raise ScoutError("config.json startup.country: %s" % e)
+    return store_country(cc)
+
+
 def cmd_find(a):
-    src = Source(a.offline, country=a.country)
+    src = Source(a.offline, country=resolve_country(a.country, seed_dir(a)))
     apps = find_apps(src, a.term, a.limit)
     if a.json:
         print(json.dumps({"term": a.term, "apps": apps}, indent=2, ensure_ascii=False))
@@ -525,7 +553,7 @@ def cmd_find(a):
     if not apps:
         print("No App Store apps for %r. Try the words a customer would type." % a.term)
         return 1
-    print("App Store search %r (%s), in the store's own order:" % (a.term, a.country.upper()))
+    print("App Store search %r (%s), in the store's own order:" % (a.term, src.country.upper()))
     print("  %-11s %-34s %6s %10s  %s" % ("app id", "app", "rating", "ratings", "seller"))
     for x in apps:
         print("  %-11s %-34s %6s %10s  %s" % (x["app_id"], x["app_name"][:34],
@@ -536,7 +564,7 @@ def cmd_find(a):
 
 
 def cmd_reviews(a):
-    src = Source(a.offline, country=a.country)
+    src = Source(a.offline, country=resolve_country(a.country, seed_dir(a)))
     doc, _ = load_app(src, a.app, a.pages, None, today_of(a.today))
     lows = [r for r in doc["reviews"] if r["stars"] <= 2]
     stars = dict((s, sum(1 for r in doc["reviews"] if r["stars"] == s)) for s in range(1, 6))
@@ -562,7 +590,7 @@ def cmd_reviews(a):
 
 
 def docs_for(a, refs):
-    src = Source(a.offline, country=a.country)
+    src = Source(a.offline, country=resolve_country(a.country, seed_dir(a)))
     docs = []
     for ref in refs:
         if os.path.isfile(ref):
@@ -675,7 +703,8 @@ def main(argv=None):
         p.add_argument("--today", help="YYYY-MM-DD for the dates written (default: today)")
         if net:
             p.add_argument("--offline", metavar="DIR", help="saved App Store responses instead of the network")
-            p.add_argument("--country", default="us", help="App Store country (default us)")
+            p.add_argument("--country", default=None,
+                           help="App Store country (default: the pack in seed/config.json, else us)")
 
     p = sub.add_parser("find", help="search the App Store for apps like yours")
     p.add_argument("term")
