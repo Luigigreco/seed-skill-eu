@@ -689,6 +689,71 @@ def intro_values(base, inv, line):
     return v
 
 
+LEGAL_BASIS_FILE = os.path.join(".closer-data", "legal-basis.json")
+# same ids as every pack's email_privacy.rules
+EU_EMAIL_RULE_IDS = ("gdpr_legitimate_interest", "eprivacy_unsolicited_email")
+
+
+def legal_rules(cc):
+    from eu_core import countries
+    from eu_core.rules import RULES
+    ids = (countries.load(cc).email_privacy or {}).get("rules") if cc else None
+    by_id = {r.id: r for r in RULES}
+    out = []
+    for rid in (ids or EU_EMAIL_RULE_IDS):
+        r = by_id.get(rid)
+        if r is None:
+            raise CloserError("rule %s is not in eu_core.rules.RULES" % rid)
+        out.append({"id": r.id, "act": r.act, "article": r.article, "source": r.source})
+    return out
+
+
+def legal_entry(inv, addr, today):
+    cc = inv.get("country") or None
+    entry = {"id": inv["id"], "email": addr, "date": today.isoformat(),
+             "address_source": inv.get("email_source"), "country": cc,
+             "basis": "legitimate_interest", "rules": legal_rules(cc)}
+    if inv.get("prior_consent"):
+        entry["basis"] = "prior_consent"
+        entry["consent_date"] = inv["prior_consent"]
+    return entry
+
+
+def legal_path(seed_dir):
+    return os.path.join(seed_dir, LEGAL_BASIS_FILE)
+
+
+def load_legal(seed_dir):
+    doc = read_json(legal_path(seed_dir), "legal-basis register", required=False) or {"entries": []}
+    if not isinstance(doc.get("entries"), list):
+        raise CloserError("%s has no entries list" % legal_path(seed_dir))
+    return doc
+
+
+def save_legal(seed_dir, new_entries):
+    doc = load_legal(seed_dir)
+    fresh = {e["id"] for e in new_entries}
+    doc["entries"] = [e for e in doc["entries"] if e.get("id") not in fresh] + list(new_entries)
+    write_json(legal_path(seed_dir), doc)
+
+
+def cmd_legal_basis(a):
+    entries = load_legal(a.dir)["entries"]
+    if a.id:
+        entries = [e for e in entries if e.get("id") == a.id]
+        if not entries:
+            raise CloserError("%s is not in the legal-basis register" % a.id)
+    if a.json:
+        print(json.dumps(entries, indent=2, ensure_ascii=False))
+        return 0
+    if not entries:
+        print("The legal-basis register is empty: no intro was drafted yet.")
+        return 0
+    for e in entries:
+        print("%-18s %s  %s  %s  %s" % (e["id"], e["email"], e["basis"], e["date"], e["address_source"]))
+    return 0
+
+
 def cmd_draft(a):
     today = get_today(a)
     cfg = load_config(a.dir)
@@ -727,7 +792,7 @@ def cmd_draft(a):
             blocked[str(rec.get("email", "")).lower()] = rec.get("status")
     taken_email = {str(r.get("email", "")).lower(): r["id"] for r in pipe["investors"]}
     taken_line = {norm_line(r.get("personal_line", "")): r["id"] for r in pipe["investors"] if r.get("personal_line")}
-    drafted, notes, writes = [], [], []
+    drafted, notes, writes, legal = [], [], [], []
     for inv in picked:
         rid = inv["id"]
         rec = find(pipe, rid, required=False)
@@ -796,6 +861,7 @@ def cmd_draft(a):
         taken_email[addr.lower()] = rid
         taken_line[key] = rid
         writes.append((os.path.join(a.dir, rel), data))
+        legal.append(legal_entry(inv, addr, today))
         drafted.append((rec, subject, body))
     if not sender["address"]:
         notes.append("founder.company_address is empty: anti-spam laws such as CAN-SPAM expect a postal address "
@@ -804,6 +870,7 @@ def cmd_draft(a):
         for path, data in writes:
             write_bytes(path, data)
         save_pipe(a.dir, pipe, today)
+        save_legal(a.dir, legal)
     verb = "Would draft" if a.dry_run else "Drafted"
     print("%s %d intro%s from %s <%s>, %s. Nothing is sent." % (verb, len(drafted), "" if len(drafted) == 1 else "s",
                                                                 sender["name"], sender["email"], short_day(today)))
@@ -1971,6 +2038,9 @@ def main(argv=None):
             p.add_argument("--reply", required=True, help="the user's reply, word for word")
     p = base(sub.add_parser("outbox", help="the approved emails, exactly as Claude sends them"), today=False)
     p.add_argument("--json", action="store_true")
+    p = base(sub.add_parser("legal-basis", help="the register of why each intro may be sent"), today=False)
+    p.add_argument("--json", action="store_true")
+    p.add_argument("--id")
     p = base(sub.add_parser("log", help="record sent / denied / a reply / a note"))
     p.add_argument("--id", required=True, help="an id, or several comma separated")
     p.add_argument("--event", required=True, choices=EVENTS)
@@ -2016,7 +2086,7 @@ def main(argv=None):
         ap.print_help()
         return 1
     try:
-        return {"draft": cmd_draft, "batch": cmd_batch, "approve": cmd_approve, "outbox": cmd_outbox,
+        return {"draft": cmd_draft, "batch": cmd_batch, "approve": cmd_approve, "outbox": cmd_outbox, "legal-basis": cmd_legal_basis,
                 "log": cmd_log, "due": cmd_due, "followup": cmd_followup, "reply": cmd_reply,
                 "inbox": cmd_inbox, "book": cmd_book, "status": cmd_status}[a.cmd](a)
     except CloserError as e:

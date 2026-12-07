@@ -211,6 +211,16 @@ Eastern; the clocks went back on Nov 1, so it is UTC-05:00). The reel's
 funnel, 40 sent, 12 replied, 5 interested, shows in `status` as drafted 40,
 sent 40, replied 12 (30% of sent), interested 5, booked 1.
 
+## The legal-basis register
+
+Every intro that `draft` writes adds one entry to `.closer-data/legal-basis.json`
+in the seed folder: the date, where the address came from, the country, the
+basis (`legitimate_interest`, or `prior_consent` with its date) and the EU
+rules that apply, copied from the country pack. Drafting the same id again
+replaces its entry. `closer.py legal-basis [--json] [--id ID]` prints it. The
+file holds personal data: never commit it (`.closer-data/` is in `.gitignore`).
+An entry records a choice the founder made. It is not legal advice.
+
 ## What it never does
 
 - Never sends, and never lets Claude send, without the user's yes for that
