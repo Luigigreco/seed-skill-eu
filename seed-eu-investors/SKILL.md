@@ -71,6 +71,12 @@ European country. The `formd` command is unchanged.
 The adapters `it-news` (EconomyUp) and `de-htgf` (High-Tech Gruenderfonds) read the RSS feeds of
 those sites. They are news, not registers: a lead is a headline that reports a round, and the amount is the one in the headline.
 
+The adapter `fr-news` reads the Maddyness feed (headlines such as "X lève 4,2 millions d'euros").
+The adapter `uk-ch` lists SH01 filings (return of allotment of shares) from Companies House for
+companies matching `--q`; a filing has no amount, so the amount is empty. It needs a free key in the
+environment variable `COMPANIES_HOUSE_API_KEY` (https://developer.company-information.service.gov.uk/);
+without it nothing is called and the command stops with exit 1.
+
 ## How fit works
 
 | part | points | how |

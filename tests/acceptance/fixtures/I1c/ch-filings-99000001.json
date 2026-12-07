@@ -1,0 +1,4 @@
+{"kind": "filing-history", "total_count": 3, "items": [
+ {"category": "capital", "date": "2026-09-14", "description": "capital-allotment-shares", "type": "SH01", "transaction_id": "MZXAAA01", "links": {"self": "/company/99000001/filing-history/MZXAAA01"}},
+ {"category": "capital", "date": "2025-01-20", "description": "capital-allotment-shares", "type": "SH01", "transaction_id": "MZXAAA02", "links": {"self": "/company/99000001/filing-history/MZXAAA02"}},
+ {"category": "capital", "date": "2026-10-01", "description": "capital-statement-capital-company-with-date-currency-figure", "type": "SH19", "transaction_id": "MZXAAA03", "links": {"self": "/company/99000001/filing-history/MZXAAA03"}}]}
