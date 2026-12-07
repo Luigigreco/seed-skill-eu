@@ -41,6 +41,11 @@ import re
 import sys
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), "seed-eu-core"))
+from eu_core.money import format_money  # noqa: E402
+from eu_core.countries import load as load_country, available as available_countries  # noqa: E402
+
 LEVELS = ("tam", "sam", "som")
 VAGUE = {"", "?", "tbd", "todo", "n/a", "na", "none", "source", "google", "internet", "the internet", "web",
          "online", "chatgpt", "ai", "claude", "common knowledge", "estimate", "guess", "assumption", "me"}
@@ -107,10 +112,29 @@ def pct_text(frac):
     return (s.rstrip("0").rstrip(".") if "." in s else s) + "%"
 
 
-def big(n, cur="USD"):
-    """17040000000 -> $17.04B."""
-    sign = "$" if cur == "USD" else cur + " "
+def cc_money(x, cc):
+    """An amount in the country's way of writing it: whole amounts without decimals, others with two."""
+    d = Decimal(str(x))
+    text = format_money(d.quantize(ONE, rounding=ROUND_HALF_UP) if d == d.to_integral_value() else d, cc)
+    if d == d.to_integral_value():
+        text = re.sub(r"[.,]00(?=\D|$)", "", text)
+    return text
+
+
+def amount(x, cur="USD", cc=None):
+    """A unit amount: $25, EUR 25, or the country's form."""
+    if cc:
+        return cc_money(x, cc)
+    return ("$" if cur == "USD" else cur + " ") + fmt_num(x)
+
+
+def big(n, cur="USD", cc=None):
+    """17040000000 -> $17.04B. With a country: uk keeps the suffix (17.04B with the pound sign); it, de
+    and fr write the whole amount, because the CLDR compact forms are not verified here."""
     n = int(n)
+    if cc and cc != "uk":
+        return cc_money(n, cc)
+    sign = "\u00a3" if cc else ("$" if cur == "USD" else cur + " ")
     for div, suf in ((10 ** 12, "T"), (10 ** 9, "B"), (10 ** 6, "M"), (10 ** 3, "K")):
         if n >= div:
             s = "%.2f" % (n / float(div))
@@ -118,18 +142,20 @@ def big(n, cur="USD"):
     return sign + "{:,}".format(n)
 
 
-def money_text(n, cur="USD"):
+def money_text(n, cur="USD", cc=None):
+    if cc:
+        return cc_money(int(n), cc)
     return ("$" if cur == "USD" else cur + " ") + "{:,}".format(int(n))
 
 
-def show_value(x, cur="USD"):
+def show_value(x, cur="USD", cc=None):
     """An input's value with its unit: 10%, $2,400, 400,000."""
     u = str(x.get("unit") or "")
     v = fmt_num(x["value"])
     if u.startswith("%"):
         return v + u
     if u == cur or u.startswith(cur + " "):
-        return ("$" if cur == "USD" else cur + " ") + v + u[len(cur):]
+        return amount(x["value"], cur, cc) + u[len(cur):]
     if u in ("count", ""):
         return v
     return "%s %s" % (v, u)
@@ -203,13 +229,14 @@ def order_problems(doc):
     out = []
     t, s, o = doc.get("tam"), doc.get("sam"), doc.get("som")
     cur = doc.get("currency", "USD")
+    cc = doc.get("country")
     if t is not None and s is not None and s > t:
         out.append("SAM %s is bigger than TAM %s: the market you can serve cannot beat the whole market"
-                   % (big(s, cur), big(t, cur)))
+                   % (big(s, cur, cc), big(t, cur, cc)))
     if s is not None and o is not None and o > s:
-        out.append("SOM %s is bigger than SAM %s" % (big(o, cur), big(s, cur)))
+        out.append("SOM %s is bigger than SAM %s" % (big(o, cur, cc), big(s, cur, cc)))
     if t is not None and o is not None and o > t:
-        out.append("SOM %s is bigger than TAM %s" % (big(o, cur), big(t, cur)))
+        out.append("SOM %s is bigger than TAM %s" % (big(o, cur, cc), big(t, cur, cc)))
     return out
 
 
@@ -233,13 +260,34 @@ def set_level(doc, level, value, method, formula, inputs, today):
     if level == "sam" and doc.get("som_share_pct") is not None:
         frac = Decimal(str(doc["som_share_pct"])) / 100
         doc["som"] = whole(Decimal(value) * frac)
-        doc["formulas"]["som"] = "%s of SAM %s = %s" % (pct_text(frac), money_text(value, doc["currency"]),
-                                                       money_text(doc["som"], doc["currency"]))
-        notes.append("SOM recomputed from the new SAM: %s" % big(doc["som"], doc["currency"]))
+        doc["formulas"]["som"] = "%s of SAM %s = %s" % (pct_text(frac), money_text(value, doc["currency"], doc.get("country")),
+                                                       money_text(doc["som"], doc["currency"], doc.get("country")))
+        notes.append("SOM recomputed from the new SAM: %s" % big(doc["som"], doc["currency"], doc.get("country")))
     doc["method"] = method_of(doc)
     doc["generated"] = today.isoformat()
     doc["created_by"] = "seed-eu-market"
     return notes
+
+
+def set_currency(a, doc):
+    """Settle the currency (and the country) of a document. --country sets both from the country pack;
+    a --currency that disagrees with the pack is refused. A saved country is kept."""
+    cc = getattr(a, "country", None) or doc.get("country")
+    if cc:
+        try:
+            pack = load_country(cc)
+        except ValueError:
+            raise MarketError("--country %r is not available; available: %s"
+                              % (cc, ", ".join(available_countries()) or "none"))
+        if a.currency and a.currency != pack.currency:
+            raise MarketError("--currency %s does not match country %s: its currency is %s"
+                              % (a.currency, cc, pack.currency))
+        doc["country"] = cc
+        doc["currency"] = pack.currency
+        return pack.currency
+    cur = a.currency or doc["currency"]
+    doc["currency"] = cur
+    return cur
 
 
 def finish(a, doc, lines, extra_notes=()):
@@ -276,8 +324,8 @@ def finish(a, doc, lines, extra_notes=()):
 
 def cmd_top_down(a):
     doc = load(path_of(a))
-    cur = a.currency or doc["currency"]
-    doc["currency"] = cur
+    cur = set_currency(a, doc)
+    cc = doc.get("country")
     level = a.level or "tam"
     pop = num(a.population, "--population")
     sh = share(a.share)
@@ -289,19 +337,19 @@ def cmd_top_down(a):
     ins = [inp(pname, pop, "count", a.population_source, level, "--population-source"),
            inp(shname, sh * 100, "%", a.share_source, level, "--share-source"),
            inp(sname, sp, "%s a year" % cur, a.spend_source, level, "--spend-source")]
-    formula = "%s %s x %s x %s = %s" % (fmt_num(pop), pname, pct_text(sh), money_text(sp, cur) if sp == sp.to_integral_value()
-                                         else "$" + fmt_num(sp), money_text(value, cur))
+    formula = "%s %s x %s x %s = %s" % (fmt_num(pop), pname, pct_text(sh), money_text(sp, cur, cc) if sp == sp.to_integral_value()
+                                         else amount(sp, "USD", cc), money_text(value, cur, cc))
     notes = set_level(doc, level, value, "top-down", formula, ins, today_of(a.today))
-    lines = ["%s (top-down): %s a year" % (level.upper(), big(value, cur)), "  " + formula]
+    lines = ["%s (top-down): %s a year" % (level.upper(), big(value, cur, cc)), "  " + formula]
     for x in ins:
-        lines.append("  - %s = %s: %s" % (x["name"], show_value(x, cur), x["source"]))
+        lines.append("  - %s = %s: %s" % (x["name"], show_value(x, cur, cc), x["source"]))
     return finish(a, doc, lines, notes)
 
 
 def cmd_bottom_up(a):
     doc = load(path_of(a))
-    cur = a.currency or doc["currency"]
-    doc["currency"] = cur
+    cur = set_currency(a, doc)
+    cc = doc.get("country")
     level = a.level or "sam"
     cu = num(a.customers, "--customers")
     fr = num(a.frequency, "--frequency")
@@ -313,17 +361,18 @@ def cmd_bottom_up(a):
            inp("%ss a year per customer" % unit, fr, "per year", a.frequency_source, level, "--frequency-source"),
            inp("price per %s" % unit, pr, cur, a.price_source, level, "--price-source")]
     formula = "%s %s x %s %ss a year x %s = %s" % (fmt_num(cu), cname, fmt_num(fr), unit,
-                                                  ("$" if cur == "USD" else cur + " ") + fmt_num(pr), money_text(value, cur))
+                                                  amount(pr, cur, cc), money_text(value, cur, cc))
     notes = set_level(doc, level, value, "bottom-up", formula, ins, today_of(a.today))
-    lines = ["%s (bottom-up): %s a year" % (level.upper(), big(value, cur)), "  " + formula]
+    lines = ["%s (bottom-up): %s a year" % (level.upper(), big(value, cur, cc)), "  " + formula]
     for x in ins:
-        lines.append("  - %s = %s: %s" % (x["name"], show_value(x, cur), x["source"]))
+        lines.append("  - %s = %s: %s" % (x["name"], show_value(x, cur, cc), x["source"]))
     return finish(a, doc, lines, notes)
 
 
 def cmd_som(a):
     doc = load(path_of(a))
     cur = doc["currency"]
+    cc = doc.get("country")
     if doc.get("sam") is None:
         raise MarketError("SOM is a share of SAM: size SAM first (market.py bottom-up --write)", 1)
     sh = share(a.share)
@@ -338,15 +387,15 @@ def cmd_som(a):
     doc["som_share_pct"] = float(sh * 100)
     doc["som_years"] = a.years
     doc["som_reason"] = reason
-    doc.setdefault("formulas", {})["som"] = "%s of SAM %s = %s" % (pct_text(sh), money_text(doc["sam"], cur),
-                                                                  money_text(value, cur))
+    doc.setdefault("formulas", {})["som"] = "%s of SAM %s = %s" % (pct_text(sh), money_text(doc["sam"], cur, cc),
+                                                                  money_text(value, cur, cc))
     doc["method"] = method_of(doc)
     doc["generated"] = today_of(a.today).isoformat()
     notes = []
     if sh > Decimal("0.1"):
         notes.append("%s of the SAM in %d years is a lot: be ready to defend it with a plan, customer by "
                      "customer" % (pct_text(sh), a.years))
-    lines = ["SOM: %s a year within %d years (%s of SAM %s)" % (big(value, cur), a.years, pct_text(sh), big(doc["sam"], cur)),
+    lines = ["SOM: %s a year within %d years (%s of SAM %s)" % (big(value, cur, cc), a.years, pct_text(sh), big(doc["sam"], cur, cc)),
              "  " + doc["formulas"]["som"], "  Why: " + reason]
     return finish(a, doc, lines, notes)
 
@@ -358,7 +407,8 @@ def cmd_cite(a):
     doc["inputs"] = [i for i in doc["inputs"] if not (i.get("level") == "context" and i["name"] == x["name"])] + [x]
     doc["generated"] = today_of(a.today).isoformat()
     doc["created_by"] = "seed-eu-market"
-    shown = big(v, doc["currency"]) if x["unit"] == doc["currency"] else show_value(x, doc["currency"])
+    cc = doc.get("country")
+    shown = big(v, doc["currency"], cc) if x["unit"] == doc["currency"] else show_value(x, doc["currency"], cc)
     lines = ["Fact: %s = %s" % (x["name"], shown), "  " + x["source"],
              "  (quoted by the plan and the deck; not part of the TAM, SAM, SOM math)"]
     return finish(a, doc, lines)
@@ -366,17 +416,18 @@ def cmd_cite(a):
 
 def report(doc):
     cur = doc.get("currency", "USD")
+    cc = doc.get("country")
     lines = ["Market size (%s a year)%s" % (cur, ", " + doc["method"] if doc.get("method") else "")]
     for lv in LEVELS:
         v = doc.get(lv)
         f = (doc.get("formulas") or {}).get(lv)
-        lines.append("  %s  %-10s %s" % (lv.upper(), big(v, cur) if v is not None else "not sized", f or ""))
+        lines.append("  %s  %-10s %s" % (lv.upper(), big(v, cur, cc) if v is not None else "not sized", f or ""))
     if doc.get("som_reason"):
         lines.append("  Why the SOM: " + doc["som_reason"])
     facts = [x for x in doc.get("inputs") or [] if x.get("level") == "context"]
     for x in facts:
-        lines.append("  Fact: %s = %s (%s)" % (x["name"], big(x["value"], cur) if x["unit"] == cur else
-                                               show_value(x, cur), x["source"]))
+        lines.append("  Fact: %s = %s (%s)" % (x["name"], big(x["value"], cur, cc) if x["unit"] == cur else
+                                               show_value(x, cur, cc), x["source"]))
     return lines
 
 
@@ -409,7 +460,7 @@ def cmd_show(a):
     for x in doc["inputs"]:
         if x.get("kind") == "assumption":
             print("  Assumption (%s): %s = %s. %s" % (x["level"].upper() if x["level"] != "context" else "fact",
-                                                      x["name"], show_value(x, doc.get("currency", "USD")), x["source"]))
+                                                      x["name"], show_value(x, doc.get("currency", "USD"), doc.get("country")), x["source"]))
     for p in problems(doc):
         print("Check: " + p)
     print(NOTE)
@@ -456,6 +507,7 @@ def main(argv=None):
     p.add_argument("--spend-source", required=True)
     p.add_argument("--level", choices=["tam", "sam"])
     p.add_argument("--currency")
+    p.add_argument("--country", help="country pack (it, de, fr, uk): sets the currency and how amounts are written")
     common(p)
     p = sub.add_parser("bottom-up", help="customers x purchases a year x price")
     p.add_argument("--customers", required=True)
@@ -468,6 +520,7 @@ def main(argv=None):
     p.add_argument("--unit", help='what one purchase is, e.g. "walk" (default "purchase")')
     p.add_argument("--level", choices=["sam", "tam"])
     p.add_argument("--currency")
+    p.add_argument("--country", help="country pack (it, de, fr, uk): sets the currency and how amounts are written")
     common(p)
     p = sub.add_parser("som", help="the share of SAM you can win in N years")
     p.add_argument("--share", required=True)

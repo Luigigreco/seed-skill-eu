@@ -46,6 +46,10 @@ import re
 import sys
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), "seed-eu-core"))
+from eu_core.money import format_money  # noqa: E402
+
 SECTIONS = [("executive_summary", "Executive summary"), ("problem", "Problem"), ("solution", "Solution"),
             ("market", "Market"), ("competition", "Competition"), ("business_model", "Business model"),
             ("go_to_market", "Go-to-market"), ("financial_plan", "Financial plan"), ("use_of_funds", "Use of funds")]
@@ -95,18 +99,29 @@ def fnum(x):
     return int(d) if d == d.to_integral_value() else float(d)
 
 
-def money(x, dp=None):
-    """$1,500,000 for whole amounts, $2.23 for the rest (or a fixed dp)."""
+def money(x, dp=None, cc=None):
+    """$1,500,000 for whole amounts, $2.23 for the rest (or a fixed dp). With a country: its currency
+    and its way of writing numbers (eu_core.money, CLDR 49)."""
     d = D(x)
     if dp is None:
         dp = 0 if d == d.to_integral_value() else 2
     q = rnd(d, dp)
+    if cc:
+        text = format_money(q, cc)
+        if not dp:
+            # drop the decimal separator and "00" that format_money adds
+            text = re.sub(r"[.,]00(?=\D|$)", "", text)
+        return text
     return "%s$%s" % ("-" if q < 0 else "", format(abs(q), ",f"))
 
 
-def short_money(x):
-    """$158B, $8.5B, $22.8M, $2.99M, $467K, $82.8K, $950."""
+def short_money(x, cc=None):
+    """$158B, $8.5B, $22.8M, $2.99M, $467K, $82.8K, $950. uk keeps the suffix with the pound sign;
+    it, de and fr write the whole amount (the CLDR compact forms are not verified here)."""
     d = D(x)
+    if cc and cc != "uk":
+        return money(rnd(d, 0), 0, cc)
+    sym = "$" if not cc else "\u00a3"
     sign, a = ("-" if d < 0 else ""), abs(d)
 
     def trim(q):
@@ -114,12 +129,12 @@ def short_money(x):
         return s.rstrip("0").rstrip(".") if "." in s else s
 
     if a >= Decimal("1e9"):
-        return "%s$%sB" % (sign, trim(rnd(a / Decimal("1e9"), 1)))
+        return "%s%s%sB" % (sign, sym, trim(rnd(a / Decimal("1e9"), 1)))
     if a >= Decimal("1e6"):
-        return "%s$%sM" % (sign, trim(rnd(a / Decimal("1e6"), 1 if a >= Decimal("1e7") else 2)))
+        return "%s%s%sM" % (sign, sym, trim(rnd(a / Decimal("1e6"), 1 if a >= Decimal("1e7") else 2)))
     if a >= Decimal("1e3"):
-        return "%s$%sK" % (sign, trim(rnd(a / Decimal("1e3"), 0 if a >= Decimal("1e5") else 1)))
-    return "%s$%s" % (sign, trim(rnd(a, 0)))
+        return "%s%s%sK" % (sign, sym, trim(rnd(a / Decimal("1e3"), 0 if a >= Decimal("1e5") else 1)))
+    return "%s%s%s" % (sign, sym, trim(rnd(a, 0)))
 
 
 def pct(x, dp=1):
@@ -334,6 +349,8 @@ def gather(cfg, model, market, comps):
     if model:
         s = model.get("summary") or {}
         n["currency"] = s.get("currency") or n["currency"]
+        if s.get("country"):
+            n["country"] = s["country"]
         n["unit_economics"] = unit_economics(model.get("assumptions") or {})
         fin = {k: s.get(k) for k in ("months", "start_month", "end_month", "revenue_y1", "revenue_y2", "revenue_y3",
                                      "gmv_y1", "gmv_y2", "gmv_y3", "breakeven_month", "breakeven_date", "peak_burn",
@@ -347,6 +364,10 @@ def gather(cfg, model, market, comps):
         n["use_of_funds_pct"] = {k: fnum(rnd(D(v) / base * 100, 1)) for k, v in n["use_of_funds"].items()} \
             if base else {}
     if market:
+        if not n.get("country") and market.get("country"):
+            n["country"] = market["country"]
+        if not model:
+            n["currency"] = market.get("currency") or n["currency"]
         n["market"] = {"method": market.get("method"), "currency": market.get("currency") or n["currency"],
                        "tam": fnum(num_or_value(market.get("tam"))) if num_or_value(market.get("tam")) is not None else None,
                        "sam": fnum(num_or_value(market.get("sam"))) if num_or_value(market.get("sam")) is not None else None,
@@ -388,6 +409,7 @@ def section_list(plan):
 
 
 def checks(cfg, plan, model, market, comps, n, paths):
+    cc = n.get("country")
     flags, notes = [], []
     secs = section_list(plan)
     for i, s in enumerate(secs):
@@ -407,20 +429,20 @@ def checks(cfg, plan, model, market, comps, n, paths):
     if model:
         mr = n.get("model_raise")
         if n.get("raise") is not None and mr is not None and D(mr) != D(n["raise"]):
-            flags.append("The raise disagrees: config.json says %s, model.json says %s." % (money(n["raise"]), money(mr)))
+            flags.append("The raise disagrees: config.json says %s, model.json says %s." % (money(n["raise"], cc=cc), money(mr, cc=cc)))
         funds = n.get("use_of_funds") or {}
         total = sum((D(v) for v in funds.values()), Decimal(0))
         target = D(mr) if mr is not None else (D(n["raise"]) if n.get("raise") is not None else None)
         if not funds:
             flags.append("No use of funds in model.json: add use_of_funds to seed/assumptions.json.")
         elif target is not None and total != target:
-            flags.append("The use of funds adds up to %s, not the %s raise." % (money(total), money(target)))
+            flags.append("The use of funds adds up to %s, not the %s raise." % (money(total, cc=cc), money(target, cc=cc)))
         s = model.get("summary") or {}
         for y, row in enumerate(n["financials"]["years"], start=1):
             said = s.get("revenue_y%d" % y)
             if said is not None and D(said) != D(row["revenue"]):
                 flags.append("model.json says year %d revenue is %s but its months add up to %s: run model.py run "
-                             "--write again." % (y, money(said), money(row["revenue"])))
+                             "--write again." % (y, money(said, cc=cc), money(row["revenue"], cc=cc)))
         mue = model.get("unit_economics") or {}
         ue = n["unit_economics"]
         stale = [k for k in ("revenue_per_order", "contribution_per_order", "ltv", "ltv_cac", "cac_payback_months")
@@ -430,7 +452,7 @@ def checks(cfg, plan, model, market, comps, n, paths):
                          "again." % ", ".join(stale))
         if D(ue["contribution_per_order"]) <= 0:
             flags.append("Each %s loses money before opex: contribution is %s. Raise the price or the take rate, "
-                         "or cut the cost per %s." % (ue["unit"], money(ue["contribution_per_order"], 2), ue["unit"]))
+                         "or cut the cost per %s." % (ue["unit"], money(ue["contribution_per_order"], 2, cc=cc), ue["unit"]))
         else:
             if ue["ltv_cac"] is not None and D(ue["ltv_cac"]) < LTV_CAC_BAR:
                 notes.append("LTV:CAC is %sx, under the 3x most seed investors look for." % ue["ltv_cac"])
@@ -450,12 +472,12 @@ def checks(cfg, plan, model, market, comps, n, paths):
             flags.append("market.json needs tam, sam and som: run /seed-eu-market.")
         else:
             if D(som) > D(sam):
-                flags.append("The SOM (%s) is bigger than the SAM (%s)." % (short_money(som), short_money(sam)))
+                flags.append("The SOM (%s) is bigger than the SAM (%s)." % (short_money(som, cc=cc), short_money(sam, cc=cc)))
             if D(sam) > D(tam):
-                flags.append("The SAM (%s) is bigger than the TAM (%s)." % (short_money(sam), short_money(tam)))
+                flags.append("The SAM (%s) is bigger than the TAM (%s)." % (short_money(sam, cc=cc), short_money(tam, cc=cc)))
             if model and n["financials"].get("gmv_y3") is not None and D(n["financials"]["gmv_y3"]) > D(som):
                 flags.append("Year 3 GMV (%s) is above your SOM (%s): the model sells more than the share of the "
-                             "market you said you can win." % (short_money(n["financials"]["gmv_y3"]), short_money(som)))
+                             "market you said you can win." % (short_money(n["financials"]["gmv_y3"], cc=cc), short_money(som, cc=cc)))
         if model and mk.get("currency") and mk["currency"] != n["currency"]:
             flags.append("market.json is in %s but model.json is in %s." % (mk["currency"], n["currency"]))
     known = known_values(strip_notes(cfg), model and {k: v for k, v in model.items() if k != "months"},
@@ -485,6 +507,7 @@ def md_escape(text):
 
 
 def render(cfg, plan, n, flags, notes, today):
+    cc = n.get("country")
     st = cfg.get("startup") or {}
     name = st.get("name") or "Your startup"
     secs = section_list(plan)
@@ -494,7 +517,7 @@ def render(cfg, plan, n, flags, notes, today):
     if st.get("one_liner"):
         L += ["**%s.**" % st["one_liner"].rstrip("."), ""]
     if n.get("raise"):
-        raise_line = "Raising a %s %s round" % (money(n["raise"]), st.get("stage") or "")
+        raise_line = "Raising a %s %s round" % (money(n["raise"], cc=cc), st.get("stage") or "")
         raise_line = raise_line.replace("  ", " ")
     else:
         raise_line = "The raise is not set yet"
@@ -504,24 +527,24 @@ def render(cfg, plan, n, flags, notes, today):
 
     rows = []
     if n.get("raise"):
-        rows.append(("The raise", "%s %s" % (money(n["raise"]), st.get("stage") or "")))
+        rows.append(("The raise", "%s %s" % (money(n["raise"], cc=cc), st.get("stage") or "")))
     if mk and None not in (mk.get("tam"), mk.get("sam"), mk.get("som")):
-        rows.append(("Market (TAM / SAM / SOM)", "%s / %s / %s" % (short_money(mk["tam"]), short_money(mk["sam"]),
-                                                                  short_money(mk["som"]))))
+        rows.append(("Market (TAM / SAM / SOM)", "%s / %s / %s" % (short_money(mk["tam"], cc=cc), short_money(mk["sam"], cc=cc),
+                                                                  short_money(mk["som"], cc=cc))))
     if ue:
-        rows.append(("Take rate", "%s of a %s %s" % (pct(ue["take_rate_pct"]), money(ue["price"], 2), ue["unit"])))
-        rows.append(("Contribution per %s" % ue["unit"], money(ue["contribution_per_order"], 2)))
+        rows.append(("Take rate", "%s of a %s %s" % (pct(ue["take_rate_pct"]), money(ue["price"], 2, cc=cc), ue["unit"])))
+        rows.append(("Contribution per %s" % ue["unit"], money(ue["contribution_per_order"], 2, cc=cc)))
         if ue["ltv_cac"] is not None:
-            rows.append(("LTV:CAC", "%sx (LTV %s, CAC %s)" % (ue["ltv_cac"], money(ue["ltv"], 2), money(ue["cac"], 2))))
+            rows.append(("LTV:CAC", "%sx (LTV %s, CAC %s)" % (ue["ltv_cac"], money(ue["ltv"], 2, cc=cc), money(ue["cac"], 2, cc=cc))))
         if ue["cac_payback_months"] is not None:
             rows.append(("CAC payback", "%s months" % ue["cac_payback_months"]))
     if fin:
-        rows.append(("Revenue, years 1 to 3", " / ".join(money(fin["revenue_y%d" % y]) for y in (1, 2, 3))))
+        rows.append(("Revenue, years 1 to 3", " / ".join(money(fin["revenue_y%d" % y], cc=cc) for y in (1, 2, 3))))
         rows.append(("Breakeven", "month %d (%s)" % (fin["breakeven_month"], month_name(fin["breakeven_date"]))
                      if fin.get("breakeven_month") else "not inside the model"))
         if fin.get("peak_burn"):
-            rows.append(("Peak burn", "%s a month (month %s)" % (money(fin["peak_burn"]), fin.get("peak_burn_month"))))
-        rows.append(("Runway", runway_text(fin)))
+            rows.append(("Peak burn", "%s a month (month %s)" % (money(fin["peak_burn"], cc=cc), fin.get("peak_burn_month"))))
+        rows.append(("Runway", runway_text(fin, cc=cc)))
     if rows:
         L += ["| Key number | |", "| --- | ---: |"]
         L += ["| %s | %s |" % (md_escape(k), md_escape(v.strip())) for k, v in rows]
@@ -558,7 +581,7 @@ def stars_text(n):
     return "1 star" if low == 1 else "1 and 2 star" if low == 2 else "1 to %s star" % low
 
 
-def input_text(it, cur):
+def input_text(it, cur, cc=None):
     """A market input as people read it: $158,000,000,000, 10%, 71,000,000 homes."""
     v, unit = it.get("value"), str(it.get("unit") or "")
     try:
@@ -568,7 +591,7 @@ def input_text(it, cur):
         return str(v)
     if unit.lower() in ("usd", "$") or unit == cur or unit.startswith(cur + " "):
         rest = unit[len(cur):] if unit.startswith(cur + " ") else ""
-        return money(d) + rest
+        return money(d, cc=cc) + rest
     if unit.startswith("%") or unit == "pct":
         return trim_pct(d) + (unit[1:] if unit.startswith("%") else "")
     if unit in ("count", ""):
@@ -581,15 +604,16 @@ def trim_pct(d):
     return (s.rstrip("0").rstrip(".") if "." in s else s) + "%"
 
 
-def runway_text(fin):
+def runway_text(fin, cc=None):
     if fin.get("cash_out_month"):
         return "%d months: the cash runs out in month %d" % (fin["runway_months"], fin["cash_out_month"])
-    low = " (low point %s in month %s)" % (money(fin["cash_low"]), fin.get("cash_low_month")) \
+    low = " (low point %s in month %s)" % (money(fin["cash_low"], cc=cc), fin.get("cash_low_month")) \
         if fin.get("cash_low") is not None else ""
     return "the cash lasts all %s months%s" % (fin.get("months") or 36, low)
 
 
 def section_data(key, plan, n, st):
+    cc = n.get("country")
     """The tables build adds under a section, from the other skills' files."""
     L = []
     ue, fin, mk = n.get("unit_economics"), n.get("financials"), n.get("market")
@@ -615,13 +639,13 @@ def section_data(key, plan, n, st):
         for k, label in (("tam", "TAM, the whole market"), ("sam", "SAM, the part you can serve"),
                          ("som", "SOM, the part you can win")):
             if mk.get(k) is not None:
-                L.append("| %s | %s (%s) |" % (label, money(mk[k]), short_money(mk[k])))
+                L.append("| %s | %s (%s) |" % (label, money(mk[k], cc=cc), short_money(mk[k], cc=cc)))
         L.append("")
         if mk.get("inputs"):
             L += ["Method: %s. The inputs and where each comes from:" % (mk.get("method") or "not given"), "",
                   "| Input | Value | Source |", "| --- | ---: | --- |"]
             for it in mk["inputs"]:
-                shown = input_text(it, mk.get("currency") or "USD")
+                shown = input_text(it, mk.get("currency") or "USD", cc=cc)
                 L.append("| %s | %s | %s |" % (md_escape(it.get("name", "")), md_escape(shown),
                                               md_escape(it.get("source") or "MISSING: add a source")))
             L.append("")
@@ -646,20 +670,20 @@ def section_data(key, plan, n, st):
             L += ["Sources: " + ", ".join(srcs), ""]
     elif key == "business_model" and ue:
         u = ue["unit"]
-        costs = ", ".join("%s %s" % (c["label"], money(c["amount"], 2)) for c in ue["costs"])
+        costs = ", ".join("%s %s" % (c["label"], money(c["amount"], 2, cc=cc)) for c in ue["costs"])
         L += ["| Per %s | |" % u, "| --- | ---: |",
-              "| Price | %s |" % money(ue["price"], 2),
-              "| You keep (%s take rate) | %s |" % (pct(ue["take_rate_pct"]), money(ue["revenue_per_order"], 2)),
-              "| Costs of one %s | %s%s |" % (u, money(ue["cost_per_order"], 2), (" (%s)" % md_escape(costs)) if costs else ""),
-              "| **Contribution per %s** | **%s** |" % (u, money(ue["contribution_per_order"], 2)),
+              "| Price | %s |" % money(ue["price"], 2, cc=cc),
+              "| You keep (%s take rate) | %s |" % (pct(ue["take_rate_pct"]), money(ue["revenue_per_order"], 2, cc=cc)),
+              "| Costs of one %s | %s%s |" % (u, money(ue["cost_per_order"], 2, cc=cc), (" (%s)" % md_escape(costs)) if costs else ""),
+              "| **Contribution per %s** | **%s** |" % (u, money(ue["contribution_per_order"], 2, cc=cc)),
               "| %s per customer a month | %s |" % (ue["units"].capitalize(), ue["orders_per_customer_month"]),
-              "| Contribution per customer a month | %s |" % money(ue["contribution_per_customer_month"], 2),
-              "| CAC (cost to win one customer) | %s |" % money(ue["cac"], 2)]
+              "| Contribution per customer a month | %s |" % money(ue["contribution_per_customer_month"], 2, cc=cc),
+              "| CAC (cost to win one customer) | %s |" % money(ue["cac"], 2, cc=cc)]
         if ue["cac_payback_months"] is not None:
             L.append("| CAC payback | %s months (CAC / contribution per customer a month) |" % ue["cac_payback_months"])
         L.append("| Monthly churn | %s |" % pct(ue["churn_monthly_pct"]))
         if ue["ltv"] is not None:
-            L.append("| LTV | %s (contribution per customer a month / churn) |" % money(ue["ltv"], 2))
+            L.append("| LTV | %s (contribution per customer a month / churn) |" % money(ue["ltv"], 2, cc=cc))
         if ue["ltv_cac"] is not None:
             L.append("| **LTV:CAC** | **%sx** |" % ue["ltv_cac"])
         L.append("")
@@ -672,14 +696,14 @@ def section_data(key, plan, n, st):
             L.append("| %s | %s |" % (units, " | ".join("{:,}".format(y["orders"]) for y in yrs)))
             for k, label in (("gmv", "GMV"), ("revenue", "Revenue"), ("gross_profit", "Gross profit"),
                              ("opex", "Opex"), ("net", "Net"), ("cash_end", "Cash at year end")):
-                L.append("| %s | %s |" % (label, " | ".join(money(y[k], 0) for y in yrs)))
+                L.append("| %s | %s |" % (label, " | ".join(money(y[k], 0, cc=cc) for y in yrs)))
             L.append("")
         L.append("- Breakeven: %s." % ("month %d (%s), and every month after it" % (
             fin["breakeven_month"], month_name(fin["breakeven_date"])) if fin.get("breakeven_month") else
             "not inside the model"))
         if fin.get("peak_burn"):
-            L.append("- Peak burn: %s in month %s." % (money(fin["peak_burn"]), fin.get("peak_burn_month")))
-        L.append("- Runway: %s." % runway_text(fin))
+            L.append("- Peak burn: %s in month %s." % (money(fin["peak_burn"], cc=cc), fin.get("peak_burn_month")))
+        L.append("- Runway: %s." % runway_text(fin, cc=cc))
         L += ["", "_From seed/model.json, %s to %s: projections from your own assumptions, not a forecast._" % (
             month_name(fin.get("start_month")), month_name(fin.get("end_month"))), ""]
     elif key == "use_of_funds":
@@ -689,11 +713,11 @@ def section_data(key, plan, n, st):
             base = D(n["raise"]) if n.get("raise") else total
             L += ["| Use | Amount | Share |", "| --- | ---: | ---: |"]
             for k, v in funds.items():
-                L.append("| %s | %s | %s |" % (md_escape(k), money(v), pct(D(v) / base * 100) if base else ""))
-            L.append("| **Total** | **%s** | **%s** |" % (money(total), pct(total / base * 100) if base else ""))
+                L.append("| %s | %s | %s |" % (md_escape(k), money(v, cc=cc), pct(D(v) / base * 100) if base else ""))
+            L.append("| **Total** | **%s** | **%s** |" % (money(total, cc=cc), pct(total / base * 100) if base else ""))
             L.append("")
             if n.get("raise") and total == D(n["raise"]):
-                L += ["Adds up to the %s raise." % money(n["raise"]), ""]
+                L += ["Adds up to the %s raise." % money(n["raise"], cc=cc), ""]
     return L
 
 
@@ -797,10 +821,11 @@ def cmd_build(a):
         return 0
     print("%s: business plan, %d of 9 sections written." % (st.get("name") or "Your startup", filled))
     ue = n.get("unit_economics")
+    cc = n.get("country")
     if ue:
         print("  Per %-8s price %s, take %s = %s, contribution %s" % (
-            ue["unit"], money(ue["price"], 2), pct(ue["take_rate_pct"]), money(ue["revenue_per_order"], 2),
-            money(ue["contribution_per_order"], 2)))
+            ue["unit"], money(ue["price"], 2, cc=cc), pct(ue["take_rate_pct"]), money(ue["revenue_per_order"], 2, cc=cc),
+            money(ue["contribution_per_order"], 2, cc=cc)))
         if ue["ltv_cac"] is not None:
             print("  LTV:CAC      %sx, CAC payback %s months" % (ue["ltv_cac"], ue["cac_payback_months"]))
     print_checks(flags, notes)

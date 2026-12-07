@@ -43,6 +43,12 @@ Other flags: `--level tam|sam` (either method can fill either level),
 `--population-name`, `--share-name`, `--spend-name`, `--customers-name`,
 `--currency`, `--dir`, `--json`, `--today`.
 
+`--country it|de|fr|uk` (on top-down and bottom-up) takes the currency from the country pack and
+saves `country` in market.json: amounts then show in that currency and format (`1.500.000 €`, `£1,500,000`),
+without decimals. A `--currency` that differs from the pack's is refused (exit 2), and so is an unknown
+country. Later commands (som, cite, show) keep the saved country. For uk, big numbers keep the K/M/B/T
+suffix (`£17.04B`); for it, de and fr the whole amount is written. Without `--country` nothing changes.
+
 ## What it reads and writes
 
 | file | what |
