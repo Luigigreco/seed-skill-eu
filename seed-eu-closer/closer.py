@@ -66,6 +66,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OPTOUT = "Not a fit? Reply 'no' and I won't follow up."
 DEFAULTS = {"daily_cap": 20, "followup_days": [3, 7], "max_touches": 3, "business_days": True}
 MAX_CAP = 50
+_CORE = os.path.join(os.path.dirname(HERE), "seed-eu-core")
+if _CORE not in sys.path:
+    sys.path.insert(0, _CORE)
 MAX_TOUCHES = 3
 COLD = ("intro", "followup")
 TERMINAL = ("passed", "bounced", "optout")
@@ -229,8 +232,20 @@ def outreach_rules(cfg):
     if not isinstance(hol, list):
         raise CloserError("outreach.holidays must be a list of dates like [\"2026-11-26\"]")
     holidays = set(parse_day(h, "outreach.holidays").isoformat() for h in hol)
+    by_country = o.get("daily_cap_by_country", {})
+    if not isinstance(by_country, dict):
+        raise CloserError("outreach.daily_cap_by_country must be a map of country code to a daily cap, "
+                          "like {\"de\": 5}")
+    from eu_core import countries
+    have = countries.available()
+    for cc, n in by_country.items():
+        if cc not in have:
+            raise CloserError("outreach.daily_cap_by_country has %r, which is not a country with a pack "
+                              "(available: %s)" % (cc, ", ".join(have) or "none"))
+        if not isinstance(n, int) or isinstance(n, bool) or not 1 <= n <= MAX_CAP:
+            raise CloserError("outreach.daily_cap_by_country.%s must be a whole number from 1 to %d" % (cc, MAX_CAP))
     follow = list(days[:touches - 1])
-    return {"daily_cap": cap, "followup_days": follow, "max_touches": 1 + len(follow),
+    return {"daily_cap": cap, "daily_cap_by_country": dict(by_country), "followup_days": follow, "max_touches": 1 + len(follow),
             "business_days": bool(o.get("business_days", True)), "holidays": holidays}
 
 
@@ -583,10 +598,13 @@ def add_label(rec, label):
     rec["labels"] = labels
 
 
-def cold_used(pipe, today):
-    """Cold emails (intros and follow-ups) sent today plus every approved one not sent yet."""
+def cold_used(pipe, today, country=None):
+    """Cold emails (intros and follow-ups) sent today plus every approved one not sent yet.
+    With country, only the records of that recipient country."""
     n = 0
     for rec in pipe["investors"]:
+        if country is not None and rec.get("country") != country:
+            continue
         n += sum(1 for t in out_touches(rec, COLD) if t.get("date") == today.isoformat())
         d = rec.get("draft")
         if d and d.get("state") == "approved" and d.get("kind") in COLD:
@@ -629,6 +647,36 @@ def row_problem(inv):
     if not src:
         return ("it has no public source URL: the Closer only writes to people found in public sources "
                 "(seed-eu-investors keeps the link for every row)")
+    es = inv.get("email_source")
+    if not isinstance(es, str) or not re.match(r"^https://\S+$", es):
+        return ("its email_source is missing or not an https URL: the Closer writes only to addresses that the "
+                "fund or the investor published, and email_source is the page that shows the address")
+    cc = inv.get("country")
+    if cc is not None and cc != "":
+        return country_problem(inv, cc)
+    return None
+
+
+def country_problem(inv, cc):
+    from eu_core import countries
+    if not isinstance(cc, str) or not re.match(r"^[a-z]{2}$", cc):
+        return "its country %r is not two lowercase letters like de" % (cc,)
+    try:
+        pack = countries.load(cc)
+    except ValueError:
+        return "its country %r has no country pack (available: %s)" % (cc, ", ".join(countries.available()) or "none")
+    law = (pack.email_privacy or {}).get("national_law") or {}
+    if law.get("prior_consent_required"):
+        pc = inv.get("prior_consent")
+        ok = isinstance(pc, str) and re.match(r"^\d{4}-\d{2}-\d{2}$", pc)
+        if ok:
+            try:
+                datetime.date.fromisoformat(pc)
+            except ValueError:
+                ok = False
+        if not ok:
+            return ("%s needs the prior consent of the addressee for a cold intro: add prior_consent, the "
+                    "date (YYYY-MM-DD) they agreed, or do not write to this person" % law.get("name", cc))
     return None
 
 
@@ -735,10 +783,12 @@ def cmd_draft(a):
             rec = {"id": rid, "email": addr, "name": values["name"], "firm": values["firm"], "fit": inv.get("fit"),
                    "status": None, "touches": [], "next_due": None, "labels": [], "notes": "",
                    "personal_line": line, "sources": list(inv.get("sources") or []), "thread_id": None,
+                   "country": None, "prior_consent": None,
                    "call": None, "draft": None, "history": []}
             pipe["investors"].append(rec)
         rec.update({"email": addr, "name": values["name"], "firm": values["firm"], "fit": inv.get("fit"),
-                    "personal_line": line, "sources": list(inv.get("sources") or [])})
+                    "personal_line": line, "sources": list(inv.get("sources") or []),
+                    "country": inv.get("country") or None, "prior_consent": inv.get("prior_consent") or None})
         rec["draft"] = {"n": 1, "kind": "intro", "file": rel, "subject": subject, "message_id": mid,
                         "state": "drafted", "drafted_on": today.isoformat()}
         set_status(rec, "drafted")
@@ -854,14 +904,35 @@ def select_batch(pipe, rules, today, ids=None, limit=None):
     if limit is not None:
         room = min(room, limit)
     items, held, n = [], [], 0
+    caps = rules.get("daily_cap_by_country") or {}
+    taken = {}
     for rec in cands:
         if rec["draft"]["kind"] in COLD:
+            cc = rec.get("country")
             if n >= room:
                 held.append(rec)
                 continue
+            if cc in caps:
+                if cc not in taken:
+                    taken[cc] = cold_used(pipe, today, cc)
+                if taken[cc] >= caps[cc]:
+                    held.append(rec)
+                    continue
+                taken[cc] += 1
             n += 1
         items.append(rec)
     return items, held, used
+
+
+def country_held(held, rules):
+    """How many cold drafts each country cap holds (a draft with no country is never held by one)."""
+    caps = rules.get("daily_cap_by_country") or {}
+    out = {}
+    for r in held:
+        cc = r.get("country")
+        if cc in caps and r["draft"]["kind"] in COLD:
+            out[cc] = out.get(cc, 0) + 1
+    return out
 
 
 def batch_id(seed_dir, items):
@@ -937,6 +1008,9 @@ def cmd_batch(a):
     print("")
     if held:
         print("%d more draft%s wait for the next day (the daily cap)." % (len(held), "" if len(held) == 1 else "s"))
+    for cc, n in sorted(country_held(held, rules).items()):
+        print("%d of them %s held by the daily cap for %s (%d)."
+              % (n, "is" if n == 1 else "are", cc, rules["daily_cap_by_country"][cc]))
     print("Every email is in %s (open any of them before you answer)."
           % os.path.join(a.dir, "outreach"))
     print("Ask: \"Send these %d email%s from your Gmail? Reply yes or no.\"" % (len(items), "" if len(items) == 1 else "s"))
