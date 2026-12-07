@@ -816,6 +816,9 @@ def _live():
     return Live()
 
 
+EUROPEAN_PACKS = ("it", "de", "fr", "uk")
+
+
 def cmd_leads(a):
     script_dir = os.path.dirname(os.path.abspath(__file__))
     if script_dir not in sys.path:
@@ -833,6 +836,8 @@ def cmd_leads(a):
     else:
         cc = (a.country or str((load_config(sd).get("startup") or {}).get("country") or "us")).strip().lower()
         found = invsrc.for_country(cc)
+        if cc in EUROPEAN_PACKS:
+            found = found + [n for n in invsrc.for_country("eu") if n not in found]
         if not found:
             raise InvError("no source for country %s yet; pass --country with another code, or --source NAME" % cc, 1)
         chosen = [invsrc.get(n) for n in found]
@@ -845,7 +850,7 @@ def cmd_leads(a):
         raise InvError("--max is 1 to 500")
     leads = []
     for src in chosen:
-        for lead in src.fetch(a.q or "", since, until, offline=a.offline, ua=a.ua, dir=sd, max=a.max):
+        for lead in src.fetch(a.q or "", since, until, offline=a.offline, ua=a.ua, dir=sd, max=a.max, country=cc):
             try:
                 leads.append(invsrc.validate_lead(lead))
             except ValueError as e:
@@ -861,6 +866,10 @@ def cmd_leads(a):
             print("  %-10s %-30s %14s  %-6s %s" % (
                 x["date"] or "?", x["name"][:30],
                 "?" if x["amount"] is None else "{:,} {}".format(x["amount"], x["currency"]), x["source"], x["url"]))
+    if not a.json and cc in EUROPEAN_PACKS:
+        import sources_eu
+        print("Public funders (reference list, not fetched): " + "; ".join(
+            "%s %s" % (f["name"], f["url"]) for f in sources_eu.PUBLIC_FUNDERS))
     return 0 if leads else 1
 
 
