@@ -55,6 +55,11 @@ Other flags: `--dir PATH` (default `./seed`), `init --brand/--ink/--accent
 | `seed/model.json` | from `/seed-eu-model`: the assumptions, the 36 months and the summary |
 | `seed/plan.md` | `build` writes it: the plan with a key-numbers table, the checks and the nine sections with their tables |
 
+Country: `build` reads `country` from `model.json` (`summary.country`), else from `market.json`. With a country
+every amount in plan.md and in the output shows in its currency and format (`£1,500,000`, `1.500.000 €`); uk
+keeps K/M/B in short amounts (`£22.8M`), it, de and fr write the whole amount. Without a country the plan
+stays in dollars.
+
 ## The unit economics
 
 Computed from the model's assumptions, exactly, and shown in the plan:
