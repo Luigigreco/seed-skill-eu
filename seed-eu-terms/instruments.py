@@ -6,7 +6,7 @@ round) or an equity instrument. Each has an id, a label, a kind and the country 
 the country packs add their own instruments to the same registry.
 """
 
-KINDS = ("convertible", "equity")
+KINDS = ("convertible", "equity", "advance-subscription", "hybrid", "unclassified")
 
 
 class Instrument:
@@ -39,6 +39,31 @@ class Instrument:
         return {"id": self.id, "label": self.label, "kind": self.kind, "country": self.country}
 
 
+class CountryInstrument(Instrument):
+    """A descriptive instrument read from a country pack: no conversion math, the contract sets the terms.
+
+    Extra pack fields (for example longstop_max_months) become attributes of the same name."""
+
+    CORE = ("id", "name", "source", "summary", "paragraphs", "contractual")
+
+    def __init__(self, cc, entry, kind):
+        Instrument.__init__(self, "%s-%s" % (cc, entry["id"]), entry["name"], kind, cc)
+        self.source = entry.get("source")
+        self.summary = entry.get("summary")
+        self.paragraphs = tuple(entry.get("paragraphs") or ())
+        self.contractual = bool(entry.get("contractual", False))
+        self.extra = {k: v for k, v in entry.items() if k not in self.CORE}
+        for k, v in self.extra.items():
+            setattr(self, k, v)
+
+    def as_dict(self):
+        d = Instrument.as_dict(self)
+        d.update(source=self.source, summary=self.summary, paragraphs=list(self.paragraphs),
+                 contractual=self.contractual)
+        d.update(self.extra)
+        return d
+
+
 _REGISTRY = {}
 
 
@@ -53,5 +78,6 @@ def get_instrument(id):
     return _REGISTRY[id]
 
 
-def instruments():
-    return [_REGISTRY[k] for k in sorted(_REGISTRY)]
+def instruments(country=None):
+    """All instruments sorted by id; with country=cc only those owned by that country's pack."""
+    return [_REGISTRY[k] for k in sorted(_REGISTRY) if country is None or _REGISTRY[k].country == country]
