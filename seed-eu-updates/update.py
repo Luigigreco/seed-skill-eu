@@ -37,6 +37,9 @@ import sys
 from decimal import Decimal, InvalidOperation, ROUND_CEILING, ROUND_HALF_UP
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), "seed-eu-core"))
+from eu_core.countries import load as load_country  # noqa: E402
+from eu_core.money import format_money  # noqa: E402
 EXAMPLE = os.path.join(HERE, "metrics.example.json")
 MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
                "November", "December"]
@@ -79,17 +82,36 @@ def fnum(x):
     return int(d) if d == d.to_integral_value() else float(d)
 
 
-def money(x):
+def money(x, cc=None):
+    """$1,500,000 for whole amounts, $3.75 for the rest. With a country: its currency and number format."""
     d = D(x)
-    q = rnd(d, 0 if d == d.to_integral_value() else 2)
+    whole = d == d.to_integral_value()
+    q = rnd(d, 0 if whole else 2)
+    if cc:
+        text = format_money(q, cc)
+        return re.sub(r"[.,]00(?!\d)", "", text, count=1) if whole else text
     return "%s$%s" % ("-" if q < 0 else "", format(abs(q), ",f"))
 
 
-def short_money(x):
+def short_money(x, cc=None):
+    """$1.5M. uk keeps the suffix with the pound sign; it, de and fr write the whole amount."""
     d = D(x)
-    if abs(d) >= Decimal("1e6"):
-        return "$%sM" % trim(rnd(d / Decimal("1e6"), 2 if abs(d) < Decimal("1e7") else 1))
-    return money(d)
+    if abs(d) >= Decimal("1e6") and (not cc or cc == "uk"):
+        return "%s%s%sM" % ("-" if cc and d < 0 else "", "$" if not cc else "\u00a3",
+                            trim(rnd(abs(d) / Decimal("1e6"), 2 if abs(d) < Decimal("1e7") else 1)))
+    return money(d, cc)
+
+
+def country_of(cfg):
+    """The country code in config.json startup.country, or None. A code with no pack is an error."""
+    cc = ((cfg or {}).get("startup") or {}).get("country")
+    if not cc:
+        return None
+    try:
+        load_country(cc)
+    except ValueError as e:
+        raise UpdateError("config.json startup.country: %s" % e)
+    return cc
 
 
 def parse_month(text, what="--month"):
@@ -119,9 +141,9 @@ def prev_month(ym):
     return add_months(ym, -1)
 
 
-def show(value, unit):
+def show(value, unit, cc=None):
     if unit == "usd":
-        return money(value)
+        return money(value, cc)
     if unit == "pct":
         return trim(rnd(value, 2)) + "%"
     d = D(value)
@@ -288,14 +310,14 @@ def headline(doc, rows):
     return [by[k] for k in keys if k in by]
 
 
-def tldr_line(doc, ym, rows, rw, with_runway=True):
+def tldr_line(doc, ym, rows, rw, with_runway=True, cc=None):
     parts = []
     for i, r in enumerate(headline(doc, rows)):
         label = r["label"] if i == 0 else r["label"][:1].lower() + r["label"][1:]
         mo = r["mom"]
         if mo.startswith(("+", "-")):
             mo += " MoM" if i == 0 else ""
-        parts.append("%s %s (%s)" % (label, show(r["value"], r["unit"]), mo))
+        parts.append("%s %s (%s)" % (label, show(r["value"], r["unit"], cc), mo))
     line = ", ".join(parts) + "." if parts else ""
     if with_runway and rw["runway"] is not None:
         line += " Runway %s months." % trim(rw["runway"])
@@ -319,18 +341,19 @@ def investor_update(doc, ym, cfg=None):
         raise UpdateError("%s has no values: add them with update.py add --month %s --set key=value" % (ym, ym))
     rw = runway(doc, ym)
     company, founder = company_and_founder(doc, cfg)
+    cc = country_of(cfg)
     warnings = []
     L = ["Subject: %s investor update: %s" % (company, month_name(ym)), "", "Hi everyone,", ""]
-    L += ["**TL;DR:** %s" % (e.get("tldr") or tldr_line(doc, ym, rows, rw)), ""]
+    L += ["**TL;DR:** %s" % (e.get("tldr") or tldr_line(doc, ym, rows, rw, cc=cc)), ""]
     L += ["**The numbers (%s)**" % month_name(ym), ""]
     for r in rows:
         if r["last"] is None:
-            L.append("- %s: %s, new this month" % (r["label"], show(r["value"], r["unit"])))
+            L.append("- %s: %s, new this month" % (r["label"], show(r["value"], r["unit"], cc)))
         elif r["change"] == "flat":
-            L.append("- %s: %s, flat on %s" % (r["label"], show(r["value"], r["unit"]), short_month(prev_month(ym))))
+            L.append("- %s: %s, flat on %s" % (r["label"], show(r["value"], r["unit"], cc), short_month(prev_month(ym))))
         else:
-            L.append("- %s: %s, %s from %s" % (r["label"], show(r["value"], r["unit"]), r["change"],
-                                              show(r["last"], r["unit"])))
+            L.append("- %s: %s, %s from %s" % (r["label"], show(r["value"], r["unit"], cc), r["change"],
+                                              show(r["last"], r["unit"], cc)))
     L.append("")
     for key, title, numbered in (("highlights", "Highlights", False), ("lowlights", "Lowlights", False),
                                  ("asks", "Asks", True)):
@@ -350,13 +373,13 @@ def investor_update(doc, ym, cfg=None):
         L.append("Cash at month end was not recorded.")
         warnings.append("No cash for %s: add it with update.py add --month %s --cash N." % (ym, ym))
     else:
-        line = "Cash at the end of %s: %s." % (MONTH_NAMES[parse_month(ym)[1] - 1], money(rw["cash"]))
+        line = "Cash at the end of %s: %s." % (MONTH_NAMES[parse_month(ym)[1] - 1], money(rw["cash"], cc))
         if rw["burn"] is not None:
-            line += " Net burn this month: %s." % money(rw["burn"]) if rw["burn"] > 0 else \
-                " Cash grew %s this month." % money(-rw["burn"])
+            line += " Net burn this month: %s." % money(rw["burn"], cc) if rw["burn"] > 0 else \
+                " Cash grew %s this month." % money(-rw["burn"], cc)
         if rw["runway"] is not None:
             line += " Average net burn over the last %s: %s a month, so the cash lasts about %s months, to around %s." % (
-                "month" if rw["months_used"] == 1 else "%d months" % rw["months_used"], money(rnd(rw["avg_burn"], 0)),
+                "month" if rw["months_used"] == 1 else "%d months" % rw["months_used"], money(rnd(rw["avg_burn"], 0), cc),
                 trim(rw["runway"]), short_month(rw["until"]))
         elif rw["avg_burn"] is not None:
             line += " No net burn on average over the last %s: the cash is not running down." % (
@@ -380,10 +403,11 @@ def prospect_update(doc, ym, cfg=None):
         raise UpdateError("%s has no values: add them with update.py add --month %s --set key=value" % (ym, ym))
     company, founder = company_and_founder(doc, cfg)
     st = (cfg or {}).get("startup") or {}
+    cc = country_of(cfg)
     warnings = []
     L = ["Subject: %s: %s update" % (company, month_name(ym)), "", "Hi {first_name},", "",
          "You asked me to keep you posted, so here is where %s is." % company, "",
-         "**%s:** %s" % (month_name(ym), tldr_line(doc, ym, rows, None, with_runway=False)), ""]
+         "**%s:** %s" % (month_name(ym), tldr_line(doc, ym, rows, None, with_runway=False, cc=cc)), ""]
     tops = [str(x).strip() for x in e.get("highlights") or [] if str(x).strip()][:2]
     if tops:
         L += ["- %s" % x for x in tops]
@@ -391,7 +415,7 @@ def prospect_update(doc, ym, cfg=None):
     else:
         warnings.append("No highlights for %s: the prospect update has only the numbers." % ym)
     if st.get("raise"):
-        terms = " ".join(x for x in (short_money(st["raise"]), st.get("stage") or "seed") if x)
+        terms = " ".join(x for x in (short_money(st["raise"], cc), st.get("stage") or "seed") if x)
         inst = " (%s)" % st["instrument"] if st.get("instrument") else ""
         L.append("We are raising a %s%s. If the timing is better now, would a 20-minute call be useful?" % (terms, inst))
     else:
@@ -429,6 +453,7 @@ def cmd_init(a):
 def cmd_add(a):
     path = metrics_path(a)
     doc = load(a)
+    cc = country_of(read_json(os.path.join(a.dir, "config.json"), "config", required=False))
     parse_month(a.month)
     keys = {m["key"]: m for m in doc["metrics"]}
     values = {}
@@ -460,7 +485,7 @@ def cmd_add(a):
     write_json(path, doc)
     print("Saved %s in %s: %d value%s, cash %s." % (
         a.month, path, len(e["values"]), "" if len(e["values"]) == 1 else "s",
-        money(e["cash"]) if e.get("cash") is not None else "not set"))
+        money(e["cash"], cc) if e.get("cash") is not None else "not set"))
     missing = [k for k in keys if k not in e["values"]]
     if missing:
         print("Not set yet for %s: %s." % (a.month, ", ".join(missing)))

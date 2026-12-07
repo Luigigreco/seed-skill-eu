@@ -50,6 +50,9 @@ that arrived that month, which is not burn), `add --net-burn N` (override),
 | `seed/updates/YYYY-MM.md` | `write`: the investor update |
 | `seed/updates/YYYY-MM-prospects.md` | `write --to prospects`: the short version for "not now" investors |
 
+Country: `startup.country` in `seed/config.json` (`uk`, `it`, `de`, `fr`) sets the currency of every amount in the update: uk
+writes `£`, it, de and fr write the amount in full (`1.500.000 €`). With no country the update stays in dollars.
+
 ## The method
 
 - **Growth**: (this month minus last month) / last month, one decimal, for
