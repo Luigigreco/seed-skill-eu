@@ -3,7 +3,7 @@
 The country comes from seed/config.json "startup.country". Money is in the pack's currency
 (uk keeps 1.5M style with the pound sign; it, de and fr write the amount in full, like
 seed-eu-plan). A call time given in UTC is shown in the pack's time zone with the EU summer
-time rule (Directive 2000/84/EC): from 01:00 UTC on the last Sunday of March to 01:00 UTC on
+time rule (legal source not yet in docs/norms.md): from 01:00 UTC on the last Sunday of March to 01:00 UTC on
 the last Sunday of October. Without a country both skills are unchanged (their own tests)."""
 import datetime
 import json
