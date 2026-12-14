@@ -155,3 +155,9 @@ you and to an investor, not to predict the future.
 **The data is free and public.** The App Store's search and review feeds are
 not an official API and can change or rate-limit. SEC EDGAR asks every
 automated request to say who is asking.
+
+## Credits
+
+This is a European adaptation of "The Seed skill" by Jake Schincariol (https://github.com/Jakeschincariol/seed-skill), released under the MIT License (see LICENSE, unchanged).
+The adaptation adds the European core `seed-eu-core` (GDPR, EUR) and the country packs IT, DE, FR and UK.
+The skills are renamed `seed-eu-*`.
