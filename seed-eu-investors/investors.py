@@ -591,7 +591,7 @@ def sec_user_agent(cli, sd):
     placeholder = (re.search(r"@example\.|\.example\b|\byou@|\byour[ ._-]?(?:name|email)\b|\bname@|\bemail@", low)
                    or (m and m.group(0).split("@")[0].lower() in ("you", "user", "name", "email", "me")))
     if not m or not re.sub(re.escape(m.group(0)), "", ua).strip() or placeholder:
-        raise InvError("sec_user_agent must be your real name and email, like \"Ada Lovelace ada@yourstartup.com\" "
+        raise InvError("sec_user_agent must be your real name and email, like \"Ada Lovelace ada@yourstartup.test\" "
                        "(got %r)" % ua, 1)
     return ua
 
