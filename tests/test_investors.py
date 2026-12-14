@@ -237,17 +237,17 @@ class FormD(unittest.TestCase):
             with self.assertRaises(inv.InvError) as cm:
                 inv.sec_user_agent(None, d)
             self.assertIn("say who is asking", str(cm.exception))
-            for bad in ("Your Name you@example.com", "ada@leashly.co", "Leashly ops@leashly.example", "Ada Lovelace",
-                        "Ada name@leashly.co"):
+            for bad in ("Your Name you@example.com", "ada@leashly.test", "Leashly ops@leashly.example", "Ada Lovelace",
+                        "Ada name@leashly.test"):
                 with self.assertRaises(inv.InvError):
                     inv.sec_user_agent(bad, d)
-            self.assertEqual(inv.sec_user_agent("Ada Lovelace ada@leashly.co", d), "Ada Lovelace ada@leashly.co")
-            os.environ["SEC_USER_AGENT"] = "Grace Hopper grace@leashly.co"
-            self.assertEqual(inv.sec_user_agent(None, d), "Grace Hopper grace@leashly.co")
+            self.assertEqual(inv.sec_user_agent("Ada Lovelace ada@leashly.test", d), "Ada Lovelace ada@leashly.test")
+            os.environ["SEC_USER_AGENT"] = "Grace Hopper grace@leashly.test"
+            self.assertEqual(inv.sec_user_agent(None, d), "Grace Hopper grace@leashly.test")
             del os.environ["SEC_USER_AGENT"]
             with open(os.path.join(d, "config.json"), "w") as fh:
-                json.dump({"sec_user_agent": "Alan Turing alan@leashly.co"}, fh)
-            self.assertEqual(inv.sec_user_agent(None, d), "Alan Turing alan@leashly.co")
+                json.dump({"sec_user_agent": "Alan Turing alan@leashly.test"}, fh)
+            self.assertEqual(inv.sec_user_agent(None, d), "Alan Turing alan@leashly.test")
         finally:
             shutil.rmtree(d)
             if old is not None:
@@ -279,17 +279,17 @@ class FormD(unittest.TestCase):
 
         inv.urllib.request.urlopen = fake
         inv.PAGE = 100
-        filings, total = inv.collect(inv.Sec("Ada Lovelace ada@leashly.co", pause=0), "pet", "2025-01-01",
+        filings, total = inv.collect(inv.Sec("Ada Lovelace ada@leashly.test", pause=0), "pet", "2025-01-01",
                                      "2026-10-26", 40)
         self.assertEqual(len(filings), 3)
-        self.assertTrue(all(ua == "Ada Lovelace ada@leashly.co" for _, ua in seen))
+        self.assertTrue(all(ua == "Ada Lovelace ada@leashly.test" for _, ua in seen))
         self.assertEqual(len(seen), 4)                                     # one search page + three documents
 
         def refused(req, timeout=None):
             raise urllib.error.HTTPError(req.full_url, 403, "Forbidden", {}, io.BytesIO(b""))
         inv.urllib.request.urlopen = refused
         with self.assertRaises(inv.InvError) as cm:
-            inv.collect(inv.Sec("Ada Lovelace ada@leashly.co", pause=0), "pet", "2025-01-01", "2026-10-26", 5)
+            inv.collect(inv.Sec("Ada Lovelace ada@leashly.test", pause=0), "pet", "2025-01-01", "2026-10-26", 5)
         self.assertIn("HTTP 403", str(cm.exception))
 
 
