@@ -1,4 +1,4 @@
-# Security review — seed-skill-eu
+# Security review - seed-skill-eu
 
 Date: 2026-12-14 · branch `sec-review` · HEAD `2f8bdee` · auditor: `sec-sa-security-auditor` (read only, no network).
 Scope: 149 tracked files, commit authors from `fde8895` to HEAD, `.github/workflows/`.
