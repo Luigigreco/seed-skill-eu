@@ -3,7 +3,7 @@
 Standard library only, no network. Deterministic (pass --today to pin the date).
 
     python3 plan.py init --name Leashly --one-liner "A dog-walking app with flat prices"
-    python3 plan.py init --name Leashly --one-liner "..." --raise 1.5M --founder "Your Name" --email you@leashly.co
+    python3 plan.py init --name Leashly --one-liner "..." --raise 1.5M --founder "Your Name" --email you@leashly.example
     python3 plan.py build                 # seed/plan.md + the numbers in seed/plan.json, then the checks
     python3 plan.py check                 # the checks only: exit 0 clean, 1 something to fix
     python3 plan.py check --json
