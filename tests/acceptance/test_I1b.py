@@ -70,7 +70,7 @@ class I1b(unittest.TestCase):
         s.validate_lead(x)
         self.assertEqual((x["name"], x["amount"], x["currency"], x["date"], x["source"]),
                          ("Lumeo Labs", 27200000, "EUR", "2026-11-18", "de-htgf"))
-        self.assertEqual(x["url"], "https://www.htgf.de/en/lumeo-labs-raises-27-2-million-round/")
+        self.assertEqual(x["url"], "https://htgf.example/en/lumeo-labs-raises-27-2-million-round/")
 
     def test_cli_it_and_de(self):
         code, out, err = cli("leads", "--q", "Lumeo", "--since", "2026-01-01", "--until", "2026-12-07",
