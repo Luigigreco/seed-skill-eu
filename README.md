@@ -28,7 +28,7 @@ on a "no".
 Paste this into Claude:
 
 ```
-https://github.com/Jakeschincariol/seed-skill
+https://github.com/Luigigreco/seed-skill-eu
 
 install skill
 ```
@@ -36,7 +36,7 @@ install skill
 Or as a plugin, in Claude Code:
 
 ```
-/plugin marketplace add Jakeschincariol/seed-skill
+/plugin marketplace add Luigigreco/seed-skill-eu
 /plugin install seed-skill-eu@seed-skill-eu
 ```
 
@@ -45,8 +45,8 @@ Claude Code namespaces plugin skills, so installed as a plugin they show up as
 `/seed-eu-scout`:
 
 ```bash
-git clone https://github.com/Jakeschincariol/seed-skill.git
-cp -r seed-skill/seed-* ~/.claude/skills/
+git clone https://github.com/Luigigreco/seed-skill-eu.git
+cp -r seed-skill-eu/seed-eu-* ~/.claude/skills/
 ```
 
 Project-local instead of global: copy the same folders into your repo's
