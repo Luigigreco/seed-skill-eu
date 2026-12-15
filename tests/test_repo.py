@@ -88,8 +88,8 @@ class Repo(unittest.TestCase):
             readme = " ".join(fh.read().split())
         self.assertTrue(readme.startswith("# The Seed skill"))
         for line in (ABOUT,
-                     "https://github.com/Jakeschincariol/seed-skill install skill",
-                     "/plugin marketplace add Jakeschincariol/seed-skill",
+                     "https://github.com/Luigigreco/seed-skill-eu install skill",
+                     "/plugin marketplace add Luigigreco/seed-skill-eu",
                      "/plugin install seed-skill-eu@seed-skill-eu",
                      "## Fine print"):
             self.assertIn(line, readme)

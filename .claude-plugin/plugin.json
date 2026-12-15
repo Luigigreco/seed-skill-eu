@@ -3,11 +3,11 @@
   "description": "11 Claude skills that take your startup from idea to funded: competitor research, investor matching, a business plan, a pitch deck and a closer that books your investor calls.",
   "version": "1.0.0",
   "author": {
-    "name": "Jake Schincariol",
-    "url": "https://opusjake.ai"
+    "name": "seed-skill-eu contributors",
+    "url": "https://github.com/Luigigreco/seed-skill-eu"
   },
-  "homepage": "https://github.com/Jakeschincariol/seed-skill",
-  "repository": "https://github.com/Jakeschincariol/seed-skill",
+  "homepage": "https://github.com/Luigigreco/seed-skill-eu",
+  "repository": "https://github.com/Luigigreco/seed-skill-eu",
   "license": "MIT",
   "keywords": [
     "claude-code",

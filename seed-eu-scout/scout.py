@@ -59,7 +59,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "seed-eu-core"))
 from eu_core.countries import load as load_country  # noqa: E402
 
-UA = "seed-skill/1.0 (+https://github.com/Jakeschincariol/seed-skill)"
+UA = "seed-skill-eu/1.0 (+https://github.com/Luigigreco/seed-skill-eu)"
 SEARCH = "https://itunes.apple.com/search?%s"
 LOOKUP = "https://itunes.apple.com/lookup?id=%s&country=%s"
 RSS = "https://itunes.apple.com/%s/rss/customerreviews/page=%d/id=%s/sortby=mostrecent/json"
