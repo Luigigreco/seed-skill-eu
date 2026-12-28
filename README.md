@@ -1,4 +1,4 @@
-# The Seed skill
+# The Seed skill, European edition
 
 11 Claude skills that take your startup from idea to funded: competitor research, investor matching, a business plan, a pitch deck and a closer that books your investor calls.
 
@@ -155,6 +155,9 @@ you and to an investor, not to predict the future.
 **The data is free and public.** The App Store's search and review feeds are
 not an official API and can change or rate-limit. SEC EDGAR asks every
 automated request to say who is asking.
+The reviews belong to Apple and to the people who wrote them: the scout only
+reads them, counts themes and keeps a local copy in `seed/reviews/`. Use them
+within Apple's terms and do not republish review text.
 
 ## Credits
 
