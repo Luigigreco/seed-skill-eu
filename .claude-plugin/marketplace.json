@@ -1,7 +1,7 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "seed-skill-eu",
-  "description": "The Seed skill pack for Claude, European edition: raise a seed round in Italy, Germany, France or the UK",
+  "description": "The Seed skill pack for Claude, European edition: prepare a seed round in Italy, Germany, France or the UK",
   "owner": {
     "name": "seed-skill-eu contributors",
     "url": "https://github.com/Luigigreco/seed-skill-eu"
@@ -9,7 +9,7 @@
   "plugins": [
     {
       "name": "seed-skill-eu",
-      "description": "Eleven seed-eu-* Claude skills for a European seed round (country packs for IT, DE, FR and UK); the closer sends nothing without your yes.",
+      "description": "Eleven seed-eu-* Claude skills for a European seed round (country packs for IT, DE, FR and UK); the closer prepares drafts and sends nothing on its own.",
       "source": "./",
       "category": "productivity",
       "homepage": "https://github.com/Luigigreco/seed-skill-eu"

@@ -1,9 +1,9 @@
 # The Seed skill, European edition
 
-11 Claude skills that take your startup from idea to funded: competitor research, investor matching, a business plan, a pitch deck and a closer that books your investor calls.
+11 Claude skills that help a founder prepare a seed round: competitor research, investor matching, a business plan, a pitch deck and a closer that drafts your investor emails.
 
 Free, MIT, no signup, no API key. The tools are plain Python that read free
-public data (the App Store's own search and review feeds, SEC EDGAR) and do
+public data (public app search and review feeds, SEC EDGAR) and do
 the arithmetic. Everything they write lands in a `seed/` folder in your
 project, so every skill picks up where the last one stopped.
 
@@ -13,12 +13,12 @@ public sources, and ranks them by fit with the reasons and the links. Then one
 turns your idea into a business plan, and another turns the plan into a pitch
 deck.
 
-And the craziest one is the Closer. It writes a personalised outreach email
-to every investor on your list, keeps track of every conversation, sorts the
-replies, and follows up until an investor call is booked, with the calendar
-invite ready to send. So all you have to do is show up.
+Then there is the Closer. It prepares a personalised draft email for each
+investor on your list and sends nothing on its own. It keeps track of every
+conversation, sorts the replies, and prepares follow-up drafts and calendar
+invites for you to review.
 
-**Nothing leaves your inbox until you say yes.** The Closer drafts. Claude
+**Nothing leaves your inbox until you say yes.** The Closer only drafts. Claude
 sends through your own Gmail connector only after you approve the batch, with
 a daily cap, an opt-out line in every email, and a thread that stops for good
 on a "no".
@@ -66,11 +66,11 @@ To send email and book calls, connect Gmail and Google Calendar in Claude
 
 | command | job | what it does |
 | --- | --- | --- |
-| `/seed-eu-scout` | Competitor Scout | Finds the weak points of your competitors: reads up to 500 of each rival app's latest App Store reviews and counts what the one- and two-star ones complain about. |
+| `/seed-eu-scout` | Competitor Scout | Finds the weak points of your competitors: reads up to 500 of each rival app's latest public app reviews and counts the themes in the one- and two-star ones. |
 | `/seed-eu-investors` | Investor Finder | Researches the best investors for your idea from public sources and SEC Form D filings, then ranks them by fit with the reasons and the links. |
 | `/seed-eu-plan` | Business Planner | Turns your idea into a business plan: the nine sections, with the unit economics worked out and every number cross-checked. |
 | `/seed-eu-deck` | Pitch Deck Designer | Turns the plan into a 10-slide pitch deck, one self-contained file you can present or print to PDF. |
-| `/seed-eu-closer` | The Closer | Sends personalised outreach to investors (only after your yes), manages the conversations, follows up and books the call. |
+| `/seed-eu-closer` | The Closer | Prepares personalised draft emails to investors and sends nothing on its own; tracks the conversations, drafts follow-ups and prepares calendar invites. |
 | `/seed-eu-market` | Market Sizer | Sizes your market top-down and bottom-up, TAM, SAM and SOM, with a source on every input. |
 | `/seed-eu-model` | Financial Modeler | Builds the 36-month model: revenue, burn, runway, the month you break even and where the money goes. |
 | `/seed-eu-coach` | Pitch Coach | Drills you on the hard questions this investor will ask, tailored to your numbers and your competitors. |
@@ -100,7 +100,7 @@ The startup in the reel is made up: **Leashly**, "a dog-walking app with flat
 prices and a backup walker on every walk", raising a $1.5M seed. The
 competitors and the market numbers are real.
 
-1. **`/seed-eu-scout`** read the 500 most recent App Store reviews of Rover and of
+1. **`/seed-eu-scout`** read the 500 most recent public app reviews of Rover and of
    Wag! on October 25, 2026. Rover (4.9 stars, 515,771 ratings): 106 of its 341
    one- and two-star reviews mention fees. Wag! (4.8 stars, 67,447 ratings): 81
    of its 324 mention cancellations. Those are the weak points: fees, and
@@ -119,7 +119,7 @@ competitors and the market numbers are real.
    Ventures, are fictional too).
 6. **`/seed-eu-closer`** drafted one email per investor, each with its own first
    line ("Saw you led two pet-care seed rounds..."). After the yes, it
-   followed up on day 3 and day 7 of the ones that went quiet, sorted the
+   drafted follow-ups on day 3 and day 7 for the ones that went quiet, sorted the
    replies, answered Maya's take-rate question from the plan, and when she
    wrote "Thursday 10am works", wrote the invite: Leashly x Northlight
    Ventures, Thursday November 5, 10:00 AM ET.
@@ -152,12 +152,13 @@ dilution math. Have a startup lawyer read anything before you sign it.
 the assumptions you give them. They are there to make your thinking visible to
 you and to an investor, not to predict the future.
 
-**The data is free and public.** The App Store's search and review feeds are
+**The data is free and public.** The public app search and review feeds are
 not an official API and can change or rate-limit. SEC EDGAR asks every
 automated request to say who is asking.
-The reviews belong to Apple and to the people who wrote them: the scout only
-reads them, counts themes and keeps a local copy in `seed/reviews/`. Use them
-within Apple's terms and do not republish review text.
+Public app reviews belong to the platform that hosts them and to the people
+who wrote them: the scout only reads them, counts themes and keeps a local
+copy in `seed/reviews/`. Use them within that platform's terms and do not
+republish review text.
 
 ## Credits
 
