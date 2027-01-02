@@ -103,8 +103,7 @@ competitors and the market numbers are real.
 1. **`/seed-eu-scout`** read the 500 most recent public app reviews of Rover and of
    Wag! on October 25, 2026. Rover (4.9 stars, 515,771 ratings): 106 of its 341
    one- and two-star reviews mention fees. Wag! (4.8 stars, 67,447 ratings): 81
-   of its 324 mention cancellations. Those are the weak points: fees, and
-   walkers who cancel at the last minute.
+   of its 324 mention cancellations.
 2. **`/seed-eu-market`** sized it from APPA's 2026 report: $158 billion of US pet
    spending in 2025, and 71 million US homes (53%) with a dog.
 3. **`/seed-eu-model`** ran 36 months at $25 a walk and a 15% take rate, with the
