@@ -8,8 +8,8 @@ from _load import ROOT
 # the eleven folders the reel's repo card shows, in the reel's order
 SKILLS = ["seed-eu-scout", "seed-eu-investors", "seed-eu-plan", "seed-eu-deck", "seed-eu-closer", "seed-eu-market",
           "seed-eu-model", "seed-eu-coach", "seed-eu-terms", "seed-eu-dataroom", "seed-eu-updates"]
-ABOUT = ("11 Claude skills that take your startup from idea to funded: competitor research, investor "
-         "matching, a business plan, a pitch deck and a closer that books your investor calls.")
+ABOUT = ("11 Claude skills that help a founder prepare a seed round: competitor research, investor "
+         "matching, a business plan, a pitch deck and a closer that drafts your investor emails.")
 # skills that can lead to an email leaving the user's account carry the yes rule
 SENDS = ["seed-eu-closer"]
 # skills that touch money or contracts carry their disclaimer
